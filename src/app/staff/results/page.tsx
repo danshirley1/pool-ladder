@@ -8,6 +8,8 @@ import { staffPageGuard } from "../guard";
 import { QueueList } from "./queue-list";
 
 export const metadata: Metadata = { title: "Results · Staff · Hove Park Tavern Ladder" };
+// Reads the session/DB per request (sometimes inside try/catch): never prerender.
+export const dynamic = "force-dynamic";
 
 const NOTICES: Record<string, string> = {
   result_entered: "Result entered. The ladder has been updated.",

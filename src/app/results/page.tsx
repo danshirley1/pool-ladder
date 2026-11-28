@@ -16,6 +16,8 @@ import {
 } from "@/server/ladder/results";
 
 export const metadata: Metadata = { title: "Results · Hove Park Tavern Ladder" };
+// Reads the session/DB per request (sometimes inside try/catch): never prerender.
+export const dynamic = "force-dynamic";
 
 const TONE: Record<ResultRow["tone"], string> = {
   confirmed: "border-brass/70 bg-brass/20 text-brass",

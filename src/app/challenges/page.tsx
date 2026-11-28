@@ -9,6 +9,8 @@ import { currentUserAndPlayer } from "../join/current";
 import { ChallengeList } from "./challenge-list";
 
 export const metadata: Metadata = { title: "Challenges · Hove Park Tavern Ladder" };
+// Reads the session/DB per request (sometimes inside try/catch): never prerender.
+export const dynamic = "force-dynamic";
 
 const NOTICES: Record<string, string> = {
   challenge_withdrawn: "Challenge withdrawn.",

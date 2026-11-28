@@ -4,6 +4,8 @@ import { FeltPage } from "@/components/felt";
 import { staffPageGuard } from "./guard";
 
 export const metadata: Metadata = { title: "Staff · Hove Park Tavern Ladder" };
+// Reads the session/DB per request (sometimes inside try/catch): never prerender.
+export const dynamic = "force-dynamic";
 
 export default async function StaffHome() {
   await staffPageGuard("/staff");

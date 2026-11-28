@@ -9,6 +9,8 @@ import { currentUserAndPlayer } from "../join/current";
 import { MatchList } from "./match-list";
 
 export const metadata: Metadata = { title: "Matches · Hove Park Tavern Ladder" };
+// Reads the session/DB per request (sometimes inside try/catch): never prerender.
+export const dynamic = "force-dynamic";
 
 const NOTICES: Record<string, string> = {
   result_confirmed: "Result confirmed. The ladder has been updated.",

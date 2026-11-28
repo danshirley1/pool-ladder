@@ -9,6 +9,8 @@ import { staffPageGuard } from "../../guard";
 import { EntryForm } from "./entry-form";
 
 export const metadata: Metadata = { title: "Enter a result · Staff · Hove Park Tavern Ladder" };
+// Reads the session/DB per request (sometimes inside try/catch): never prerender.
+export const dynamic = "force-dynamic";
 
 export default async function StaffEnterResultPage() {
   await staffPageGuard("/staff/results/new");

@@ -11,6 +11,8 @@ import { currentUserAndPlayer } from "../join/current";
 import { ReportForm } from "./report-form";
 
 export const metadata: Metadata = { title: "Report a result · Hove Park Tavern Ladder" };
+// Reads the session/DB per request (sometimes inside try/catch): never prerender.
+export const dynamic = "force-dynamic";
 
 export default async function ReportPage({
   searchParams,

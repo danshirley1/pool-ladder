@@ -8,6 +8,8 @@ import { staffPageGuard } from "../guard";
 import { AddPlayerForm, ToggleActive } from "./forms";
 
 export const metadata: Metadata = { title: "Players · Staff · Hove Park Tavern Ladder" };
+// Reads the session/DB per request (sometimes inside try/catch): never prerender.
+export const dynamic = "force-dynamic";
 
 export default async function StaffPlayersPage() {
   await staffPageGuard("/staff/players");
