@@ -14,3 +14,14 @@ export function actorFromRows(rows: {
   if (rows.playerId) return { kind: "player", userId: rows.userId, playerId: rows.playerId };
   return null;
 }
+
+/**
+ * The user as a player, ignoring staff status: for player pages, where a staff
+ * member who also plays acts like any other player. Null without a player row.
+ */
+export function playerActorFromRows(rows: {
+  userId: string;
+  playerId: string | null;
+}): (Actor & { kind: "player" }) | null {
+  return rows.playerId ? { kind: "player", userId: rows.userId, playerId: rows.playerId } : null;
+}

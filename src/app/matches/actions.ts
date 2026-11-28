@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireActor } from "@/server/auth/resolve-actor";
+import { requirePlayerAction } from "@/server/auth/resolve-actor";
 import { LadderError, ladderErrorMessage } from "@/server/ladder/errors";
 import { confirmResult, disputeResult } from "@/server/ladder/service";
 
@@ -19,8 +19,9 @@ async function respond(
 ): Promise<MatchActionState> {
   try {
     const id = matchId.parse(formData.get("matchId"));
-    const actor = await requireActor();
-    // The service checks the actor is the non-reporting player (or staff).
+    // Always as the user's own player (even if they're also staff), so the
+    // service's "not the reporter, and in this match" checks apply.
+    const actor = await requirePlayerAction();
     await run(createAdminClient(), actor, id);
   } catch (e) {
     if (!(e instanceof LadderError) && !(e instanceof z.ZodError)) {

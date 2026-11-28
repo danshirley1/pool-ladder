@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actorFromRows } from "./actor";
+import { actorFromRows, playerActorFromRows } from "./actor";
 
 describe("actorFromRows", () => {
   it("returns staff when the user is staff only", () => {
@@ -26,5 +26,30 @@ describe("actorFromRows", () => {
 
   it("returns null when the user is neither staff nor a player", () => {
     expect(actorFromRows({ userId: "u3", isStaff: false, playerId: null })).toBeNull();
+  });
+});
+
+describe("playerActorFromRows", () => {
+  it("gives a staff user who is also a player a player actor", () => {
+    expect(playerActorFromRows({ userId: "u1", isStaff: true, playerId: "p1" } as never)).toEqual({
+      kind: "player",
+      userId: "u1",
+      playerId: "p1",
+    });
+  });
+
+  it("gives a plain player a player actor", () => {
+    expect(playerActorFromRows({ userId: "u2", playerId: "p2" })).toEqual({
+      kind: "player",
+      userId: "u2",
+      playerId: "p2",
+    });
+  });
+
+  it("returns null without a player row, staff or not", () => {
+    expect(playerActorFromRows({ userId: "u3", playerId: null })).toBeNull();
+    expect(
+      playerActorFromRows({ userId: "u4", isStaff: true, playerId: null } as never),
+    ).toBeNull();
   });
 });

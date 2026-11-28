@@ -83,8 +83,9 @@ from public.staff_members s join auth.users u on u.id = s.user_id
 order by s.created_at;
 ```
 
-A staff member can also be a player, but nobody (staff included) can enter, confirm or void a
-result for a match they play in.
+A staff member can also be a player. Outside `/staff` they act as a player: they report, confirm
+and dispute their own matches like anyone else. Inside `/staff` they act as staff. No rule stops
+staff acting on matches they play in.
 
 ## Layout
 

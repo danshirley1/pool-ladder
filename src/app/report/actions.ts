@@ -3,11 +3,10 @@
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireActor } from "@/server/auth/resolve-actor";
+import { requirePlayerAction } from "@/server/auth/resolve-actor";
 import { LadderError, ladderErrorMessage } from "@/server/ladder/errors";
 import { parseReportForm } from "@/server/ladder/report";
-import { reportResult, type Actor } from "@/server/ladder/service";
-import { currentUserAndPlayer } from "../join/current";
+import { reportResult } from "@/server/ladder/service";
 
 export type ReportState = { error: string | null; values?: Record<string, string> };
 
@@ -18,19 +17,8 @@ export async function reportAction(_prev: ReportState, formData: FormData): Prom
   const values = Object.fromEntries(FIELDS.map((f) => [f, String(formData.get(f) ?? "")]));
 
   try {
-    // /report always acts as a player. Staff who also play report here as their
-    // player self (the result then waits for the opponent like anyone else's).
-    const session = await requireActor();
-    let actor: Actor & { kind: "player" };
-    if (session.kind === "player") {
-      actor = session;
-    } else {
-      const { playerId } = await currentUserAndPlayer();
-      if (!playerId) {
-        return { error: "Staff results are entered from the staff screen", values };
-      }
-      actor = { kind: "player", userId: session.userId, playerId };
-    }
+    // /report always acts as the user's own player, even if they're also staff.
+    const actor = await requirePlayerAction();
     // The reporting player always comes from the session, never from the form.
     const parsed = parseReportForm(formData, { myPlayerId: actor.playerId });
     if (!parsed.success) return { error: ladderErrorMessage(parsed.error), values };

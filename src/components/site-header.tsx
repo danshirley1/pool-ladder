@@ -58,6 +58,12 @@ export async function SiteHeader() {
           >
             Results
           </Link>
+          <Link
+            href="/how-it-works"
+            className="text-sm text-cream/80 underline-offset-4 hover:text-brass hover:underline"
+          >
+            How it works
+          </Link>
         </div>
         {email ? (
           <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm">
