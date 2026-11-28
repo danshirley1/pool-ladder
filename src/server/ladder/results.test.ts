@@ -5,6 +5,7 @@ import {
   parseResultFilter,
   resultsHref,
   statusesFor,
+  toPublicResultRow,
   toResultRow,
   type ResultRaw,
 } from "./results";
@@ -147,5 +148,54 @@ describe("resultsHref", () => {
   it("omits the default filter", () => {
     expect(resultsHref("all")).toBe("/results");
     expect(resultsHref("waiting")).toBe("/results?status=waiting");
+  });
+});
+
+describe("toPublicResultRow", () => {
+  const raw = (o: Partial<ResultRaw> = {}): ResultRaw => ({
+    id: "m1",
+    status: "disputed",
+    playedAt: "2026-11-27T12:00:00Z",
+    rules: "epa",
+    winnerId: "c",
+    challengerId: "c",
+    opponentId: "o",
+    challengerFrames: 7,
+    opponentFrames: 5,
+    challengerName: "Catriona",
+    opponentName: "Oliver",
+    winnerMove: { from: 5, to: 3 },
+    ...o,
+  });
+
+  it("redacts disputed rows: no names, no scores, no movement", () => {
+    const row = toPublicResultRow(raw(), true);
+    expect(row).toEqual({
+      id: "m1",
+      redacted: true,
+      title: "A disputed result",
+      playedOn: "Fri 27 Nov",
+      status: "disputed",
+      statusLabel: "Disputed",
+      tone: "disputed",
+    });
+    const json = JSON.stringify(row);
+    expect(json).not.toMatch(/Catriona|Oliver/);
+    expect(json).not.toMatch(/7–5|5–7|Frames|movement/);
+  });
+
+  it("shows disputed rows in full when the flag is off", () => {
+    expect(toPublicResultRow(raw(), false)).toMatchObject({
+      redacted: false,
+      winnerName: "Catriona",
+      loserName: "Oliver",
+      winnerFrames: 7,
+      loserFrames: 5,
+    });
+  });
+
+  it.each(["confirmed", "conceded", "pending"] as const)("leaves %s rows unchanged", (status) => {
+    const row = toPublicResultRow(raw({ status }), true);
+    expect(row).toMatchObject({ redacted: false, winnerName: "Catriona", winnerFrames: 7 });
   });
 });

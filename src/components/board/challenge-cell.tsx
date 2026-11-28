@@ -3,12 +3,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useActionState, useEffect, useState } from "react";
 import { issueChallengeAction, type ChallengeState } from "@/app/challenges/actions";
-import { confirmWindowText } from "@/lib/ladder/copy";
+import { playWindowText } from "@/lib/ladder/copy";
 import { LADDER_RULES } from "@/lib/ladder/rules";
 import type { BoardViewRow } from "./view-model";
 
 const initial: ChallengeState = { error: null, sent: false };
-const WINDOW = confirmWindowText(LADDER_RULES.challengeResponseDays);
+const WINDOW = playWindowText(LADDER_RULES.challengeResponseDays);
 
 /** "Challenge" with a one-tap confirm, or "Challenge open" if one already exists. */
 export function ChallengeCell({ r }: { r: BoardViewRow }) {

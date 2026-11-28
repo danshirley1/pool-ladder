@@ -10,8 +10,9 @@ import {
   RESULT_FILTERS,
   resultsHref,
   statusesFor,
-  toResultRow,
+  toPublicResultRow,
   type ResultCursor,
+  type PublicResultRow,
   type ResultRow,
 } from "@/server/ladder/results";
 
@@ -34,7 +35,7 @@ export default async function ResultsPage({
   const filter = parseResultFilter(params.status);
   const before = parseCursor(params.before);
 
-  let rows: ResultRow[] = [];
+  let rows: PublicResultRow[] = [];
   let next: ResultCursor | null = null;
   let loadError = false;
   try {
@@ -43,7 +44,8 @@ export default async function ResultsPage({
       statuses: statusesFor(filter),
       before,
     });
-    rows = res.rows.map(toResultRow);
+    // Disputed rows are redacted publicly (PROVISIONAL.publicResultsRedactDisputed).
+    rows = res.rows.map((r) => toPublicResultRow(r));
     next = res.next;
   } catch (e) {
     console.error("[results] couldn't load results", e);
@@ -85,20 +87,30 @@ export default async function ResultsPage({
           {rows.map((r) => (
             <li key={r.id} className="rounded-md border border-cream/15 bg-felt-dark/40 p-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="font-semibold">
-                  <span className="text-brass">{r.winnerName}</span>{" "}
-                  <span className="tabular-nums">
-                    {r.winnerFrames}–{r.loserFrames}
-                  </span>{" "}
-                  {r.loserName}
-                </p>
+                {r.redacted ? (
+                  <p className="font-semibold text-cream/80">{r.title}</p>
+                ) : (
+                  <p className="font-semibold">
+                    <span className="text-brass">{r.winnerName}</span>{" "}
+                    <span className="tabular-nums">
+                      {r.winnerFrames}–{r.loserFrames}
+                    </span>{" "}
+                    {r.loserName}
+                  </p>
+                )}
                 <span className={`rounded-full border px-2 py-0.5 text-xs ${TONE[r.tone]}`}>
                   {r.statusLabel}
                 </span>
               </div>
               <p className="mt-1 text-sm text-cream/70">
-                {r.playedOn} · {r.rules}
-                {r.movement ? ` · ${r.movement}` : ""}
+                {r.redacted ? (
+                  <>{r.playedOn} · Waiting for staff to decide</>
+                ) : (
+                  <>
+                    {r.playedOn} · {r.rules}
+                    {r.movement ? ` · ${r.movement}` : ""}
+                  </>
+                )}
               </p>
             </li>
           ))}

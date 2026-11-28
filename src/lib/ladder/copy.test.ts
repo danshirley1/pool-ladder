@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { challengeGapText, confirmWindowText, joinUrl, numberWord } from "./copy";
+import { challengeGapText, confirmWindowText, joinUrl, numberWord, playWindowText } from "./copy";
 
 describe("challengeGapText", () => {
   it.each([
@@ -47,4 +47,10 @@ describe("joinUrl", () => {
       expect(joinUrl(v)).toBeNull();
     },
   );
+});
+
+describe("playWindowText", () => {
+  it.each([1, 2, 7, 14])("matches confirmWindowText for %d", (d) => {
+    expect(playWindowText(d)).toBe(confirmWindowText(d));
+  });
 });

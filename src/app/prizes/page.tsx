@@ -128,6 +128,10 @@ export default async function PrizesPage() {
           confirmed yet, so these dates and standings are placeholders.
         </p>
       )}
+      <p className="mb-4 text-xs text-cream/60">
+        Most improved compares with each player&apos;s position just before the cycle started, so a
+        player reactivated mid-cycle has no starting position and can&apos;t win it this cycle.
+      </p>
       {standings ? (
         <div className="grid gap-4">
           {CATEGORIES.map((c) => (

@@ -1,3 +1,4 @@
+import { PROVISIONAL } from "@/lib/provisional";
 import { formatPlayedOn } from "./matches";
 
 /** Public results list. Pure: no server-only imports. */
@@ -125,4 +126,40 @@ export function resultsHref(filter: ResultFilter, before?: ResultCursor | null):
   if (before) p.set("before", encodeCursor(before));
   const q = p.toString();
   return q ? `/results?${q}` : "/results";
+}
+
+/** A disputed result as shown publicly: no names, no scores (OPEN_QUESTIONS #15). */
+export type RedactedResultRow = {
+  id: string;
+  redacted: true;
+  title: string;
+  playedOn: string;
+  status: "disputed";
+  statusLabel: string;
+  tone: "disputed";
+};
+
+export type PublicResultRow = (ResultRow & { redacted: false }) | RedactedResultRow;
+
+/**
+ * For the public /results page. Disputed results are redacted when
+ * `redactDisputed` (PROVISIONAL.publicResultsRedactDisputed); everything else
+ * is the normal row. /matches and /staff/results keep full details.
+ */
+export function toPublicResultRow(
+  r: ResultRaw,
+  redactDisputed: boolean = PROVISIONAL.publicResultsRedactDisputed,
+): PublicResultRow {
+  if (redactDisputed && r.status === "disputed") {
+    return {
+      id: r.id,
+      redacted: true,
+      title: "A disputed result",
+      playedOn: formatPlayedOn(r.playedAt),
+      status: "disputed",
+      statusLabel: "Disputed",
+      tone: "disputed",
+    };
+  }
+  return { ...toResultRow(r), redacted: false };
 }

@@ -79,6 +79,44 @@ describe("challengeEligibility", () => {
   });
 });
 
+describe("challengeEligibility with provisional flags", () => {
+  const busy = ladder(5).map((r) =>
+    r.playerId === "p3"
+      ? { ...r, openChallengeWith: ["p1"] }
+      : r.playerId === "p1"
+        ? { ...r, openChallengeWith: ["p3"] }
+        : r,
+  );
+
+  it("Q9 default: refuses a target busy with another challenge, with a friendly message", () => {
+    expect(challengeEligibility(busy, "p5", "p3")).toEqual({
+      ok: false,
+      code: "invalid",
+      message: "P3 already has an open challenge",
+    });
+  });
+
+  it("Q9 flag true: allows it", () => {
+    expect(
+      challengeEligibility(busy, "p5", "p3", 3, {
+        inactiveCountInChallengeWindow: false,
+        allowChallengeWhenTargetHasOpenChallenge: true,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("Q8: agrees with the widened window by default, and not with the legacy flag", () => {
+    const rows = ladder(6).map((r) => (r.playerId === "p4" ? { ...r, active: false } : r));
+    expect(challengeEligibility(rows, "p6", "p2")).toEqual({ ok: true });
+    expect(
+      challengeEligibility(rows, "p6", "p2", 3, {
+        inactiveCountInChallengeWindow: true,
+        allowChallengeWhenTargetHasOpenChallenge: false,
+      }),
+    ).toMatchObject({ code: "too_far_apart" });
+  });
+});
+
 describe("London date maths", () => {
   it("adds calendar days across month ends", () => {
     expect(addCalendarDays("2026-11-28", 7)).toBe("2026-12-05");

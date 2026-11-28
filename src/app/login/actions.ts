@@ -6,6 +6,7 @@ import { redirectOrigin } from "@/lib/auth/redirect-origin";
 import { safeNext } from "@/lib/auth/safe-next";
 import { publicEnv } from "@/lib/env";
 import { createUserClient } from "@/lib/supabase/server";
+import { clientIp, magicLinkLimiter } from "@/server/auth/rate-limit";
 
 export type LoginState =
   { status: "idle" } | { status: "sent"; email: string } | { status: "error"; message: string };
@@ -31,6 +32,11 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   if (process.env.NODE_ENV === "production" && !publicEnv().NEXT_PUBLIC_SITE_URL) {
     console.error("[login] NEXT_PUBLIC_SITE_URL is not set; refusing to send a magic link");
     return { status: "error", message: "Something went wrong, try again" };
+  }
+
+  // App-level throttle (PROVISIONAL.magicLink); never log the email or IP.
+  if (!magicLinkLimiter.allow({ email: parsed.data, ip: clientIp(await headers()) })) {
+    return { status: "error", message: "Too many attempts. Wait a minute and try again." };
   }
 
   try {

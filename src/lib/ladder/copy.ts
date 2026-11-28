@@ -30,6 +30,14 @@ export function confirmWindowText(days: number): string {
   return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
+/**
+ * "7 days" for the challenge play-by window. Same wording as confirmWindowText
+ * today, kept separate so changing one rule's copy can't silently change the other.
+ */
+export function playWindowText(days: number): string {
+  return confirmWindowText(days);
+}
+
 /** The public join link: the site's origin + /join, or null if unset/invalid. */
 export function joinUrl(siteUrl: string | null | undefined): string | null {
   if (!siteUrl) return null;

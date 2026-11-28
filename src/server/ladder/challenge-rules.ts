@@ -1,5 +1,6 @@
 import { challengeGapText } from "@/lib/ladder/copy";
 import { LADDER_RULES } from "@/lib/ladder/rules";
+import { WINDOW_RULES, type WindowRules } from "@/lib/provisional";
 import { challengeableFor, type BoardRow } from "./board";
 import type { LadderErrorCode } from "./errors";
 import { londonDate } from "./report";
@@ -17,6 +18,7 @@ export function challengeEligibility(
   challengerId: string,
   opponentId: string,
   maxGap: number = LADDER_RULES.maxChallengeGap,
+  rules: WindowRules = WINDOW_RULES,
 ): Eligibility {
   const me = rows.find((r) => r.playerId === challengerId);
   const them = rows.find((r) => r.playerId === opponentId);
@@ -35,7 +37,10 @@ export function challengeEligibility(
   if (me.openChallengeWith.includes(opponentId) || them.openChallengeWith.includes(challengerId)) {
     return no("invalid", `You already have an open challenge with ${them.displayName}`);
   }
-  if (!challengeableFor(rows, challengerId, maxGap).has(opponentId)) {
+  if (!rules.allowChallengeWhenTargetHasOpenChallenge && them.openChallengeWith.length > 0) {
+    return no("invalid", `${them.displayName} already has an open challenge`);
+  }
+  if (!challengeableFor(rows, challengerId, maxGap, rules).has(opponentId)) {
     return no("too_far_apart", `You can only challenge players ${challengeGapText(maxGap)}`);
   }
   return { ok: true };

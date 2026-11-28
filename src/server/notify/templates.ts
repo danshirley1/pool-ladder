@@ -1,4 +1,4 @@
-import { confirmWindowText } from "@/lib/ladder/copy";
+import { confirmWindowText, playWindowText } from "@/lib/ladder/copy";
 import { LADDER_RULES, type LadderRules } from "@/lib/ladder/rules";
 import { formatPlayedOn } from "@/server/ladder/matches";
 
@@ -126,7 +126,7 @@ export function renderNotification(
         subject: `${other} has challenged you`,
         lines: [
           `${other} has challenged you on the ladder.`,
-          `Arrange a match between you${playBy ? ` and play by ${playBy}` : ` within ${confirmWindowText(rules.challengeResponseDays)}`}. Either of you reports the result afterwards.`,
+          `Arrange a match between you${playBy ? ` and play by ${playBy}` : ` within ${playWindowText(rules.challengeResponseDays)}`}. Either of you reports the result afterwards.`,
         ],
         cta: { label: "See your challenges", path: "/challenges" },
       };

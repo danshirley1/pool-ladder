@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
+import type { WindowRules } from "@/lib/provisional";
 import { challengeableFor, reportableOpponents, type BoardRow } from "./board";
+
+const LEGACY: WindowRules = {
+  inactiveCountInChallengeWindow: true,
+  allowChallengeWhenTargetHasOpenChallenge: true,
+};
+const DEFAULT: WindowRules = {
+  inactiveCountInChallengeWindow: false,
+  allowChallengeWhenTargetHasOpenChallenge: false,
+};
 
 const row = (id: string, position: number, extra: Partial<BoardRow> = {}): BoardRow => ({
   playerId: id,
@@ -61,9 +71,46 @@ describe("challengeableFor", () => {
     expect(ids(challengeableFor(withOpen, "p5"))).toEqual(["p4"]);
   });
 
-  it("excludes inactive targets without widening the window", () => {
+  it("flag true: inactive targets still use a place, so the window doesn't widen", () => {
     const withInactive = ladder(5).map((r) => (r.playerId === "p3" ? { ...r, active: false } : r));
-    expect(ids(challengeableFor(withInactive, "p5"))).toEqual(["p2", "p4"]);
+    expect(ids(challengeableFor(withInactive, "p5", 3, LEGACY))).toEqual(["p2", "p4"]);
+  });
+
+  it("flag false (default): the window walks past inactive players to the next active ones", () => {
+    const withInactive = ladder(5).map((r) => (r.playerId === "p3" ? { ...r, active: false } : r));
+    expect(ids(challengeableFor(withInactive, "p5", 3, DEFAULT))).toEqual(["p1", "p2", "p4"]);
+    expect(ids(challengeableFor(withInactive, "p5"))).toEqual(["p1", "p2", "p4"]);
+  });
+
+  it("walks past a cluster of inactive players right above the actor", () => {
+    const cluster = ladder(9).map((r) =>
+      ["p6", "p7", "p8"].includes(r.playerId) ? { ...r, active: false } : r,
+    );
+    expect(ids(challengeableFor(cluster, "p9", 3, DEFAULT))).toEqual(["p3", "p4", "p5"]);
+    expect(ids(challengeableFor(cluster, "p9", 3, LEGACY))).toEqual([]);
+  });
+
+  it("Q9 default: someone with an open challenge with a third player can't be challenged", () => {
+    const busy = ladder(5).map((r) =>
+      r.playerId === "p3"
+        ? { ...r, openChallengeWith: ["p1"] }
+        : r.playerId === "p1"
+          ? { ...r, openChallengeWith: ["p3"] }
+          : r,
+    );
+    expect(ids(challengeableFor(busy, "p5", 3, DEFAULT))).toEqual(["p2", "p4"]);
+    expect(ids(challengeableFor(busy, "p5", 3, LEGACY))).toEqual(["p2", "p3", "p4"]);
+  });
+
+  it("Q9: a challenger with an open challenge elsewhere can still challenge someone free", () => {
+    const meBusy = ladder(6).map((r) =>
+      r.playerId === "p5"
+        ? { ...r, openChallengeWith: ["p6"] }
+        : r.playerId === "p6"
+          ? { ...r, openChallengeWith: ["p5"] }
+          : r,
+    );
+    expect(ids(challengeableFor(meBusy, "p5", 3, DEFAULT))).toEqual(["p2", "p3", "p4"]);
   });
 
   it("gives an inactive actor nobody", () => {
@@ -94,9 +141,46 @@ describe("reportableOpponents", () => {
     expect(ids(reportableOpponents(gappy, "a"))).toEqual(["b", "c", "d"]);
   });
 
-  it("skips inactive players but they still count as places", () => {
+  it("flag true: skips inactive players but they still count as places", () => {
     const withInactive = ladder(8).map((r) => (r.playerId === "p4" ? { ...r, active: false } : r));
-    expect(ids(reportableOpponents(withInactive, "p5"))).toEqual(["p2", "p3", "p6", "p7", "p8"]);
+    expect(ids(reportableOpponents(withInactive, "p5", 3, LEGACY))).toEqual([
+      "p2",
+      "p3",
+      "p6",
+      "p7",
+      "p8",
+    ]);
+  });
+
+  it("flag false (default): inactive players drop out of the count, both directions", () => {
+    const withInactive = ladder(9).map((r) =>
+      ["p4", "p6"].includes(r.playerId) ? { ...r, active: false } : r,
+    );
+    expect(ids(reportableOpponents(withInactive, "p5", 3, DEFAULT))).toEqual([
+      "p1",
+      "p2",
+      "p3",
+      "p7",
+      "p8",
+      "p9",
+    ]);
+  });
+
+  it("agrees with challengeableFor on the window above, for both flag values", () => {
+    const rows = ladder(12).map((r) =>
+      ["p8", "p9", "p10"].includes(r.playerId) ? { ...r, active: false } : r,
+    );
+    for (const rules of [DEFAULT, LEGACY]) {
+      const above = reportableOpponents(rows, "p11", 3, rules)
+        .filter((r) => r.position < 11)
+        .map((r) => r.playerId)
+        .sort();
+      const challengeable = challengeableFor(rows, "p11", 3, {
+        ...rules,
+        allowChallengeWhenTargetHasOpenChallenge: true,
+      });
+      expect(above).toEqual([...challengeable].sort());
+    }
   });
 
   it("adds someone outside the window I have an open challenge with (either direction)", () => {
