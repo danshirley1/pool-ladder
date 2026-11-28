@@ -3,6 +3,7 @@ import {
   applyResult,
   applySlips,
   canChallenge,
+  windowDistance,
   improvement,
   isSlipDue,
   join,
@@ -99,5 +100,53 @@ describe("improvement", () => {
   it("ignores a deliberate drop just before the cycle", () => {
     // Was #5 a week before, dropped to #12 at cycle start, climbed to #3.
     expect(improvement(12, 3, [5, 8, 12])).toBe(2);
+  });
+});
+
+describe("challenge window with inactive players (OPEN_QUESTIONS #8)", () => {
+  // a b c d e : c is inactive. e challenging b = 3 rungs up, 2 active between... c skipped.
+  const board = ["a", "b", "c", "d", "e"];
+  const isActive = (id: string) => id !== "c";
+
+  it("flag false: an inactive player in between doesn't count, so 3 active places up is allowed", () => {
+    expect(canChallenge(board, "e", "a", 3, { isActive, inactiveCount: false })).toBe(true);
+    expect(canChallenge(board, "e", "b", 3, { isActive, inactiveCount: false })).toBe(true);
+  });
+
+  it("flag true: the inactive player still occupies a place, so it's too far", () => {
+    expect(canChallenge(board, "e", "a", 3, { isActive, inactiveCount: true })).toBe(false);
+    expect(canChallenge(board, "e", "b", 3, { isActive, inactiveCount: true })).toBe(true);
+  });
+
+  it("still allows an inactive target within range (staff entering a result)", () => {
+    expect(canChallenge(board, "d", "c", 3, { isActive, inactiveCount: false })).toBe(true);
+    expect(canChallenge(board, "e", "c", 3, { isActive, inactiveCount: true })).toBe(true);
+  });
+
+  it("never allows challenging down or yourself", () => {
+    expect(canChallenge(board, "a", "e", 3, { isActive, inactiveCount: false })).toBe(false);
+    expect(canChallenge(board, "e", "e", 3, { isActive, inactiveCount: false })).toBe(false);
+  });
+
+  it("without activity info it's plain index distance, as before", () => {
+    expect(canChallenge(board, "e", "a", 3, { inactiveCount: false })).toBe(false);
+    expect(canChallenge(board, "e", "b", 3, { inactiveCount: false })).toBe(true);
+  });
+});
+
+describe("windowDistance", () => {
+  const board = ["a", "b", "c", "d", "e", "f"];
+  const isActive = (id: string) => !["b", "c"].includes(id);
+
+  it("counts active players strictly between, plus one", () => {
+    expect(windowDistance(board, 0, 3, isActive, false)).toBe(1); // b, c inactive
+    expect(windowDistance(board, 3, 0, isActive, false)).toBe(1); // order doesn't matter
+    expect(windowDistance(board, 0, 5, isActive, false)).toBe(3); // d, e between
+    expect(windowDistance(board, 2, 3, isActive, false)).toBe(1);
+  });
+
+  it("is the index distance when inactive players count", () => {
+    expect(windowDistance(board, 0, 3, isActive, true)).toBe(3);
+    expect(windowDistance(board, 5, 0, isActive, true)).toBe(5);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canChallenge } from "@/lib/ladder/ladder";
 import type { WindowRules } from "@/lib/provisional";
 import { challengeableFor, reportableOpponents, type BoardRow } from "./board";
 
@@ -210,4 +211,30 @@ describe("reportableOpponents", () => {
     const inactiveMe = rows.map((r) => (r.playerId === "p5" ? { ...r, active: false } : r));
     expect(reportableOpponents(inactiveMe, "p5")).toEqual([]);
   });
+});
+
+describe("direct reports (canChallenge) and challenges agree on the window", () => {
+  // Every activity pattern over 8 players; every actor/target pair; both flag values.
+  const N = 8;
+  for (const inactiveCount of [false, true]) {
+    it(`agrees for inactiveCount=${inactiveCount}`, () => {
+      const rules: WindowRules = {
+        inactiveCountInChallengeWindow: inactiveCount,
+        allowChallengeWhenTargetHasOpenChallenge: true,
+      };
+      for (let mask = 0; mask < 1 << N; mask++) {
+        const rows = ladder(N).map((r, i) => ({ ...r, active: !(mask & (1 << i)) }));
+        const board = rows.map((r) => r.playerId);
+        const isActive = (id: string) => rows.find((r) => r.playerId === id)!.active;
+        for (const actor of rows.filter((r) => r.active)) {
+          const challengeable = challengeableFor(rows, actor.playerId, 3, rules);
+          for (const target of rows.filter((r) => r.active && r.playerId !== actor.playerId)) {
+            expect(
+              canChallenge(board, actor.playerId, target.playerId, 3, { isActive, inactiveCount }),
+            ).toBe(challengeable.has(target.playerId));
+          }
+        }
+      }
+    });
+  }
 });

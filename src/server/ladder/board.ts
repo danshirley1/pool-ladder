@@ -1,3 +1,4 @@
+import { windowDistance } from "@/lib/ladder/ladder";
 import { LADDER_RULES } from "@/lib/ladder/rules";
 import { WINDOW_RULES, type WindowRules } from "@/lib/provisional";
 
@@ -18,9 +19,8 @@ export type BoardRow = {
 
 /**
  * Indices of the active rungs in the window on one side of `from` (dir -1 =
- * above, +1 = below), in board order. With inactiveCount, inactive players
- * still occupy a place (the window doesn't widen); otherwise they're skipped
- * and the window is the next `maxGap` active players (OPEN_QUESTIONS #8).
+ * above, +1 = below), in board order, using the shared windowDistance (so
+ * results, challenges and the board count places the same way).
  */
 function windowSide(
   ordered: readonly BoardRow[],
@@ -29,15 +29,12 @@ function windowSide(
   maxGap: number,
   inactiveCount: boolean,
 ): number[] {
+  const ids = ordered.map((r) => r.playerId);
+  const active = new Set(ordered.filter((r) => r.active).map((r) => r.playerId));
   const out: number[] = [];
-  let places = 0;
-  for (let i = from + dir; i >= 0 && i < ordered.length && places < maxGap; i += dir) {
-    if (ordered[i]!.active) {
-      out.push(i);
-      places++;
-    } else if (inactiveCount) {
-      places++;
-    }
+  for (let i = from + dir; i >= 0 && i < ordered.length; i += dir) {
+    if (windowDistance(ids, from, i, (id) => active.has(id), inactiveCount) > maxGap) break;
+    if (ordered[i]!.active) out.push(i);
   }
   return out;
 }

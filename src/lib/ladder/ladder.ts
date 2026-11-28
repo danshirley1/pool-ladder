@@ -1,3 +1,4 @@
+import { PROVISIONAL } from "@/lib/provisional";
 import { LADDER_RULES } from "./rules";
 
 /** A board is player ids in order: index 0 is position 1. */
@@ -27,16 +28,52 @@ export function join(board: Board, playerId: string): { board: Board; moves: Mov
   return { board: next, moves: diff(board, next) };
 }
 
-/** Challenges go up, at most `maxGap` places. */
+/**
+ * How many places apart two board indexes are, for the challenge window
+ * (OPEN_QUESTIONS #8). With `inactiveCount`, every rung counts (index
+ * distance). Otherwise only active players in between count: the distance is
+ * the active players strictly between them, plus one. The two players' own
+ * status doesn't matter, so staff can still enter results for inactive players.
+ *
+ * The single source of truth for window counting: canChallenge (results) and
+ * challengeableFor / reportableOpponents (board, challenges) all use it.
+ */
+export function windowDistance(
+  board: Board,
+  a: number,
+  b: number,
+  isActive: (playerId: string) => boolean,
+  inactiveCount: boolean,
+): number {
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  if (inactiveCount) return hi - lo;
+  let between = 0;
+  for (let i = lo + 1; i < hi; i++) if (isActive(board[i]!)) between++;
+  return between + 1;
+}
+
+export type WindowOptions = {
+  /** Which players are active; without it everyone is (plain index distance). */
+  isActive?: (playerId: string) => boolean;
+  /** Defaults to PROVISIONAL.inactiveCountInChallengeWindow. */
+  inactiveCount?: boolean;
+};
+
+/** Challenges go up, at most `maxGap` places (counted by windowDistance). */
 export function canChallenge(
   board: Board,
   challengerId: string,
   opponentId: string,
   maxGap: number = LADDER_RULES.maxChallengeGap,
+  {
+    isActive = () => true,
+    inactiveCount = PROVISIONAL.inactiveCountInChallengeWindow,
+  }: WindowOptions = {},
 ): boolean {
-  const c = positionOf(board, challengerId);
-  const o = positionOf(board, opponentId);
-  return o < c && c - o <= maxGap;
+  const c = positionOf(board, challengerId) - 1;
+  const o = positionOf(board, opponentId) - 1;
+  return o < c && windowDistance(board, c, o, isActive, inactiveCount) <= maxGap;
 }
 
 /**

@@ -19,6 +19,17 @@ export type Actor =
 const DAY_MS = 24 * 60 * 60 * 1000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY_MS);
 
+/** Board order plus who's inactive, for the challenge-window check. */
+async function getBoardWithActive(db: Admin): Promise<{ board: Board; inactive: Set<string> }> {
+  const { data, error } = await db.from("players").select("id, active").order("position");
+  fail(error);
+  const rows = data ?? [];
+  return {
+    board: rows.map((p) => p.id),
+    inactive: new Set(rows.filter((p) => !p.active).map((p) => p.id)),
+  };
+}
+
 export async function getBoard(db: Admin): Promise<Board> {
   const { data, error } = await db.from("players").select("id").order("position");
   fail(error);
@@ -101,7 +112,7 @@ export async function reportResult(
     throw new LadderError("forbidden", "You can only report your own matches");
   }
 
-  const board = await getBoard(db);
+  const { board, inactive } = await getBoardWithActive(db);
   const posA = board.indexOf(input.playerAId);
   const posB = board.indexOf(input.playerBId);
   if (posA === -1 || posB === -1) throw new LadderError("not_found", "Player not on the board");
@@ -134,7 +145,12 @@ export async function reportResult(
       `and(challenger_id.eq.${challengerId},opponent_id.eq.${opponentId}),and(challenger_id.eq.${opponentId},opponent_id.eq.${challengerId})`,
     )
     .maybeSingle();
-  if (!openChallenge && !canChallenge(board, challengerId, opponentId)) {
+  if (
+    !openChallenge &&
+    !canChallenge(board, challengerId, opponentId, undefined, {
+      isActive: (id) => !inactive.has(id),
+    })
+  ) {
     throw new LadderError(
       "too_far_apart",
       `Players must be within ${LADDER_RULES.maxChallengeGap} places of each other`,
