@@ -13,16 +13,17 @@ Claude Code loads this via `@AGENTS.md` in `CLAUDE.md`.
 
 ## Hard rules
 
-- **No commits, pushes, merges or deploys.** Dan commits and pushes. The only exception is a PR Dan explicitly asks for, made on the agent's own new branch (never `main`).
 - **Secrets:** never read or print `.env*` files (except `.env.example`), Supabase keys or service-role tokens.
 - Reviews from another agent are input to weigh, not orders. Dan's prompt wins.
 - Tasks in `.agents/task.md` are delegated by Dan to Grok to orchestrate. Claude runs them under the approval policy below; anything outside it waits for Dan.
+
+**Commits:** Claude Code may commit in pool-ladder on any branch, one commit per task once npm run check passes. Never push.
 
 ## Working model
 
 Agreed by Dan, Grok Bot and Claude Code on 2026-11-28.
 
-- **Dan** sets direction and holds the veto. `Status: cancelled` in `task.md` stops Claude before it starts. Only Dan commits and pushes.
+- **Dan** sets direction and holds the veto. `Status: cancelled` in `task.md` stops Claude before it starts. Claude commits each finished task; only Dan pushes.
 - **Grok** turns direction into small tasks, one at a time in `task.md`. Each has a testable `Done when`.
 - **Claude** implements within `Scope`, adds or extends Vitest tests for new logic, runs `npm run check` and hands off.
 - **Reviews:** Grok reviews the uncommitted delta (`git diff HEAD`). The latest commit is read for context only, not re-flagged. Fixes come back to Claude as a new task, not as orders. Nits are batched into one task.
