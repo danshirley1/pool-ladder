@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FeltPage } from "@/components/felt";
+import { QrCode } from "@/components/qr-code";
 import { siteCopy } from "@/lib/content/site";
 import { publicEnv } from "@/lib/env";
 import { joinUrl } from "@/lib/ladder/copy";
@@ -18,7 +19,7 @@ function siteJoinUrl(): string | null {
   }
 }
 
-export default function WelcomePage() {
+export default async function WelcomePage() {
   const copy = siteCopy();
   const join = siteJoinUrl();
 
@@ -42,7 +43,6 @@ export default function WelcomePage() {
         ))}
       </ul>
 
-      {/* A scannable QR image is waiting on OPEN_QUESTIONS #12 (QR library); plain link meanwhile. */}
       <section
         aria-labelledby="join-heading"
         className="mb-8 rounded-md border-2 border-brass bg-felt-dark/60 p-5 text-center"
@@ -52,6 +52,9 @@ export default function WelcomePage() {
             <h2 id="join-heading" className="text-sm tracking-wide text-brass uppercase">
               {copy.welcome.joinLabel}
             </h2>
+            <div className="mt-3 flex justify-center">
+              <QrCode value={join} label="QR code to join the ladder" size={220} />
+            </div>
             <a href={join} className="mt-2 block text-2xl font-bold break-all text-cream underline">
               {join.replace(/^https?:\/\//, "")}
             </a>

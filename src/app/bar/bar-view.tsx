@@ -22,7 +22,16 @@ async function fetchBar(): Promise<BarData> {
   return res.json();
 }
 
-export function BarView({ initial, loadedAt }: { initial: BarData; loadedAt: number }) {
+export function BarView({
+  initial,
+  loadedAt,
+  playQr,
+}: {
+  initial: BarData;
+  loadedAt: number;
+  /** Server-rendered "Scan to play" QR (never part of /api/bar). */
+  playQr?: React.ReactNode;
+}) {
   const query = useQuery({
     queryKey: ["bar"],
     queryFn: fetchBar,
@@ -159,7 +168,10 @@ export function BarView({ initial, loadedAt }: { initial: BarData; loadedAt: num
           </div>
         </div>
 
-        <footer aria-label="Prize leaders" className="grid grid-cols-3 gap-[3vh]">
+        <footer
+          aria-label="Prize leaders"
+          className={`grid gap-[3vh] ${playQr ? "grid-cols-[1fr_1fr_1fr_auto]" : "grid-cols-3"}`}
+        >
           {data.prizes.map((p) => (
             <div
               key={p.title}
@@ -172,6 +184,16 @@ export function BarView({ initial, loadedAt }: { initial: BarData; loadedAt: num
               <p className="truncate text-[3vh] font-bold">{p.leader ?? "—"}</p>
             </div>
           ))}
+          {playQr && (
+            <div className="row-span-1 flex items-center gap-[1.5vh] rounded-xl border-2 border-brass bg-felt-dark/70 p-[1vh]">
+              <div className="h-[13vh] w-[13vh] overflow-hidden [&>div]:!h-full [&>div]:!min-h-0 [&>div]:!w-full [&>div]:!min-w-0 [&>div]:!p-[0.5vh]">
+                {playQr}
+              </div>
+              <p className="w-[14vh] text-[2.4vh] leading-tight font-bold text-brass">
+                Scan to play
+              </p>
+            </div>
+          )}
         </footer>
       </div>
     </div>

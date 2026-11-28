@@ -6,11 +6,12 @@ import { joinAction, type JoinState } from "./actions";
 
 const initial: JoinState = { error: null };
 
-export function JoinForm() {
+export function JoinForm({ next = null }: { next?: string | null }) {
   const [state, action, pending] = useActionState(joinAction, initial);
 
   return (
     <form action={action} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <Field
         label="Name on the ladder"
         type="text"

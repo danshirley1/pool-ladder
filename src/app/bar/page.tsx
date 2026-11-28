@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { QrCode } from "@/components/qr-code";
+import { linkOrigin } from "../play/origin";
 import { BarView } from "./bar-view";
 import { loadBar } from "./load";
 
@@ -10,7 +12,14 @@ export const dynamic = "force-dynamic";
 export default async function BarPage() {
   try {
     const initial = await loadBar();
-    return <BarView initial={initial} loadedAt={Date.now()} />;
+    const playUrl = `${await linkOrigin()}/play`;
+    return (
+      <BarView
+        initial={initial}
+        loadedAt={Date.now()}
+        playQr={<QrCode value={playUrl} label="QR code: scan to start a ladder game" size={120} />}
+      />
+    );
   } catch (e) {
     console.error("[bar] couldn't load bar data", e);
     return (

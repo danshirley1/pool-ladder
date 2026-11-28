@@ -74,6 +74,10 @@ export function siteCopy(rules: LadderRules = LADDER_RULES): SiteCopy {
           body: `Challenge anyone ${gap}. Arrange it yourselves: any day, any time.`,
         },
         {
+          title: "Or play right now",
+          body: "Scan the QR code on the table, pick who you're playing and show them your code. They confirm on their phone and the game is set.",
+        },
+        {
           title: "Play the match",
           body: "Agree EPA or International on the day, plus how many frames. Then get on the table.",
         },

@@ -30,6 +30,14 @@ export const PROVISIONAL = {
     perIpMax: 10,
     windowMs: 15 * 60_000,
   },
+
+  /**
+   * #17: QR play invite lifetime. Dan asked for 10 minutes. Invites are
+   * stateless signed tokens (no migration); cancel is best-effort in memory.
+   */
+  playInvite: {
+    ttlMs: 10 * 60_000,
+  },
 } as const;
 
 /** The challenge-window decisions, as overridable options for pure helpers and tests. */

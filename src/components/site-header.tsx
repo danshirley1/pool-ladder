@@ -100,6 +100,12 @@ export async function SiteHeader() {
                   )}
                 </Link>
                 <Link
+                  href="/play"
+                  className="rounded bg-brass px-3 py-1 font-bold text-felt-dark hover:bg-brass-dark focus-visible:outline-2 focus-visible:outline-cream"
+                >
+                  Play
+                </Link>
+                <Link
                   href="/challenges"
                   className={`${outlineLink} inline-flex items-center gap-1.5`}
                 >

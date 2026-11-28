@@ -25,6 +25,17 @@ export default async function StaffHome() {
         </li>
         <li>
           <Link
+            href="/play/print?tables=4"
+            className="block rounded-md border border-brass/50 bg-felt-dark/50 p-4 hover:bg-felt-light"
+          >
+            <span className="font-semibold text-brass">Print QR cards</span>
+            <span className="block text-sm text-cream/75">
+              &quot;Scan to play&quot; cards for the tables (change ?tables= for how many).
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link
             href="/staff/results"
             className="block rounded-md border border-brass/50 bg-felt-dark/50 p-4 hover:bg-felt-light"
           >

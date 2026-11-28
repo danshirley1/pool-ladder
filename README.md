@@ -66,6 +66,33 @@ Dev only. Your phone and Mac must be on the same Wi-Fi.
 
 If the phone can't connect, check the Mac's firewall allows incoming connections for Node.
 
+## QR play flow
+
+Scan a code at the table, pick who you're playing, and they confirm on their phone within 10
+minutes (`PROVISIONAL.playInvite.ttlMs`). Confirming creates an ordinary open challenge, so the
+game shows on `/challenges` and the board and is reported through `/report` as usual. No emails
+are queued for these games (both players are standing there).
+
+- `/play` (optionally `?table=3`): sign in / join if needed, then pick a partner. Partners are
+  self-serve players you could challenge, or who could challenge you, under the normal rules.
+- `/play/invite/<token>`: the inviter's QR and countdown; it updates itself when the partner
+  confirms, the invite expires or it's cancelled.
+- `/play/confirm/<token>`: what the partner's camera opens. Confirm or decline.
+- `/play/print?tables=4`: printable "Scan to play" cards (linked from `/staff`). `/bar` and
+  `/welcome` show codes too.
+
+No migration: invites are signed tokens (HMAC keyed from `SUPABASE_SECRET_KEY`), so nothing is
+stored until the partner confirms. Cancel/decline is best-effort and in memory (resets on
+restart, not shared between servers); if a cancelled invite still gets confirmed, withdraw the
+challenge from `/challenges`. A `play_invites` table would make it exact (OPEN_QUESTIONS #17).
+
+QR images need the `qrcode` package (OPEN_QUESTIONS #12): `npm install qrcode && npm install -D
+@types/qrcode`, then switch `src/components/qr-code.tsx` to render the SVG. Until then the QR
+panels show the link as text.
+
+To try it: run `npm run dev:lan` (see "Testing on your phone"), then use two phones (or a phone
+and a private browser window) signed in as two players near each other on the ladder.
+
 ## Staff bootstrap
 
 Staff are the people in `public.staff_members`. There's no sign-up for staff: you add them with
