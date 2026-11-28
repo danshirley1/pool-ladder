@@ -4,6 +4,9 @@ import { z } from "zod";
 import { applyResult, canChallenge, type Board, type Move } from "@/lib/ladder/ladder";
 import { LADDER_RULES } from "@/lib/ladder/rules";
 import type { Database } from "@/lib/supabase/database.types";
+import { LadderError } from "./errors";
+
+export { LadderError } from "./errors";
 
 type Admin = SupabaseClient<Database>;
 type MatchRow = Database["public"]["Tables"]["matches"]["Row"];
@@ -11,16 +14,6 @@ type MatchRow = Database["public"]["Tables"]["matches"]["Row"];
 /** Who is acting. Resolved from the auth session by the caller. */
 export type Actor =
   { kind: "staff"; userId: string } | { kind: "player"; userId: string; playerId: string };
-
-export class LadderError extends Error {
-  constructor(
-    public code:
-      "forbidden" | "not_found" | "invalid" | "too_far_apart" | "not_open" | "stale_board",
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY_MS);
