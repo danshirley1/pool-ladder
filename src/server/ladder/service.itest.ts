@@ -179,6 +179,43 @@ describe("self-serve vs self-serve", () => {
   });
 });
 
+describe("staff who also play", () => {
+  it("can't report, confirm or void a match they play in", async () => {
+    const own = "Staff can't enter or settle a result for a match they play in";
+    const amy = await selfPlayer("Amy");
+    // The staff user also joins as a player.
+    const staffPlayer = await joinLadder(db, {
+      displayName: "Sam",
+      kind: "self",
+      userId: staffUserId,
+    });
+
+    await expect(
+      reportResult(db, staff, result(staffPlayer, amy.playerId, staffPlayer)),
+    ).rejects.toMatchObject({ code: "forbidden", message: own });
+
+    // Amy reports against the staff member; staff can't confirm or void it.
+    const pending = await reportResult(db, amy, result(amy.playerId, staffPlayer, amy.playerId));
+    await expect(confirmResult(db, staff, pending.matchId)).rejects.toMatchObject({
+      code: "forbidden",
+      message: own,
+    });
+    await expect(voidResult(db, staff, pending.matchId)).rejects.toMatchObject({
+      code: "forbidden",
+      message: own,
+    });
+  });
+
+  it("can still settle other people's matches", async () => {
+    await joinLadder(db, { displayName: "Sam", kind: "self", userId: staffUserId });
+    const ann = await joinLadder(db, { displayName: "Ann", kind: "managed" });
+    const ben = await joinLadder(db, { displayName: "Ben", kind: "managed" });
+    await expect(reportResult(db, staff, result(ben, ann, ben))).resolves.toMatchObject({
+      status: "confirmed",
+    });
+  });
+});
+
 describe("self-serve vs managed", () => {
   it("does not auto-concede; staff confirm", async () => {
     await joinLadder(db, { displayName: "Ann", kind: "managed" });

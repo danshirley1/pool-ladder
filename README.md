@@ -41,6 +41,51 @@ Local services:
 | `npm run db:types`                | regenerate `src/lib/supabase/database.types.ts` (run after every migration)               |
 | `npm run db:stop`                 | stop the local stack                                                                      |
 
+## Staff bootstrap
+
+Staff are the people in `public.staff_members`. There's no sign-up for staff: you add them with
+SQL, using the secret key or a database superuser (the table isn't writable from the app).
+
+1. The person logs in once at `/login` so they have an account in `auth.users`.
+2. Add them:
+
+   ```sql
+   insert into public.staff_members (user_id)
+   select id from auth.users where email = 'barstaff@example.com'
+   on conflict do nothing;
+   ```
+
+3. They reload the site and see the **Staff** link (`/staff`). Anyone else who opens `/staff` gets a 404.
+
+**Locally:** run it with psql against the local stack:
+
+```sh
+psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+  -c "insert into public.staff_members (user_id) select id from auth.users where email = 'you@example.com' on conflict do nothing;"
+```
+
+or paste it into Studio's SQL editor (`npm run db:status` shows the Studio URL).
+
+**Production:** paste it into the Supabase dashboard's **SQL Editor** for the project.
+
+**Remove staff:**
+
+```sql
+delete from public.staff_members
+where user_id = (select id from auth.users where email = 'barstaff@example.com');
+```
+
+**Check who's staff:**
+
+```sql
+select u.email, s.created_at
+from public.staff_members s join auth.users u on u.id = s.user_id
+order by s.created_at;
+```
+
+A staff member can also be a player, but nobody (staff included) can enter, confirm or void a
+result for a match they play in.
+
 ## Layout
 
 | Path                   | What                                                                                                                       |

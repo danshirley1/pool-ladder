@@ -5,29 +5,37 @@ import { currentUserAndPlayer } from "@/app/join/current";
 import { createUserClient } from "@/lib/supabase/server";
 import { countWaitingForMe } from "@/server/ladder/queries";
 
-type HeaderState = { email: string | null; onLadder: boolean; waiting: number };
+type HeaderState = { email: string | null; onLadder: boolean; waiting: number; isStaff: boolean };
 
 async function headerState(): Promise<HeaderState> {
   // Opt into dynamic rendering before touching env/cookies, so `next build` works without env vars.
   await connection();
   try {
     const { user, playerId } = await currentUserAndPlayer();
-    if (!user) return { email: null, onLadder: false, waiting: 0 };
+    if (!user) return { email: null, onLadder: false, waiting: 0, isStaff: false };
     const email = user.email ?? "Logged in";
-    if (!playerId) return { email, onLadder: false, waiting: 0 };
+    const supabase = await createUserClient();
+    // RLS lets a user see only their own staff_members row.
+    const { data: staffRow } = await supabase
+      .from("staff_members")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    const isStaff = !!staffRow;
+    if (!playerId) return { email, onLadder: false, waiting: 0, isStaff };
     let waiting = 0;
     try {
-      waiting = await countWaitingForMe(await createUserClient(), {
+      waiting = await countWaitingForMe(supabase, {
         playerId,
         userId: user.id,
       });
     } catch (e) {
       console.error("[header] couldn't count matches waiting", e);
     }
-    return { email, onLadder: true, waiting };
+    return { email, onLadder: true, waiting, isStaff };
   } catch (e) {
     console.error("[header] couldn't load the signed-in user", e);
-    return { email: null, onLadder: false, waiting: 0 };
+    return { email: null, onLadder: false, waiting: 0, isStaff: false };
   }
 }
 
@@ -35,7 +43,7 @@ const outlineLink =
   "rounded border border-brass/60 px-2 py-1 text-brass hover:bg-felt-light focus-visible:outline-2 focus-visible:outline-brass";
 
 export async function SiteHeader() {
-  const { email, onLadder, waiting } = await headerState();
+  const { email, onLadder, waiting, isStaff } = await headerState();
 
   return (
     <header className="border-b border-brass/40 bg-felt-dark text-cream">
@@ -53,6 +61,14 @@ export async function SiteHeader() {
         </div>
         {email ? (
           <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm">
+            {isStaff && (
+              <Link
+                href="/staff"
+                className="rounded bg-brass px-2 py-1 font-semibold text-felt-dark hover:bg-brass-dark"
+              >
+                Staff
+              </Link>
+            )}
             {onLadder ? (
               <>
                 <Link href="/matches" className={`${outlineLink} inline-flex items-center gap-1.5`}>
