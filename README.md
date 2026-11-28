@@ -41,31 +41,6 @@ Local services:
 | `npm run db:types`                | regenerate `src/lib/supabase/database.types.ts` (run after every migration)               |
 | `npm run db:stop`                 | stop the local stack                                                                      |
 
-## Testing on your phone
-
-Dev only. Your phone and Mac must be on the same Wi-Fi.
-
-1. Restart local Supabase with your Mac's Wi-Fi address, so login links in emails point somewhere
-   the phone can reach (`npm run dev:lan` prints these commands with your address filled in):
-
-   ```sh
-   npx supabase stop
-   SUPABASE_API_EXTERNAL_URL=http://<LAN IP>:54321 \
-   SUPABASE_AUTH_SITE_URL=http://<LAN IP>:3000 npx supabase start
-   ```
-
-   Your Mac's address: `ipconfig getifaddr en0`. Don't use `supabase db reset`: the local
-   database is shared with pool-ladder-flyer. Plain `npx supabase start` puts the links back to
-   127.0.0.1 afterwards.
-
-2. Stop any running `npm run dev`, then run `npm run dev:lan`. It serves on all interfaces and
-   prints the phone URLs.
-3. On the phone, open `http://<LAN IP>:3000`.
-4. Log in with any email, then open `http://<LAN IP>:54324` (Mailpit) on the phone and tap the
-   link in the newest "Your sign-in link" email.
-
-If the phone can't connect, check the Mac's firewall allows incoming connections for Node.
-
 ## QR play flow
 
 Scan a code at the table, pick who you're playing, and they confirm on their phone within 10
@@ -86,12 +61,8 @@ stored until the partner confirms. Cancel/decline is best-effort and in memory (
 restart, not shared between servers); if a cancelled invite still gets confirmed, withdraw the
 challenge from `/challenges`. A `play_invites` table would make it exact (OPEN_QUESTIONS #17).
 
-QR images need the `qrcode` package (OPEN_QUESTIONS #12): `npm install qrcode && npm install -D
-@types/qrcode`, then switch `src/components/qr-code.tsx` to render the SVG. Until then the QR
-panels show the link as text.
-
-To try it: run `npm run dev:lan` (see "Testing on your phone"), then use two phones (or a phone
-and a private browser window) signed in as two players near each other on the ladder.
+To try it locally, use two browser windows (one private) signed in as two players near each other
+on the ladder: start a game in one, then open the confirm link in the other.
 
 ## Staff bootstrap
 
