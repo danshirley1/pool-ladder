@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { PlayInvite } from "@/lib/ladder/play-invite";
 import type { BoardRow } from "./board";
 import { createInviteRegistry } from "./play-invites";
-import { decideConfirm, playablePartners } from "./play-rules";
+import {
+  decideConfirm,
+  deriveInviteState,
+  inviteUsage,
+  playablePartners,
+  type InviteUsage,
+} from "./play-rules";
 
 const row = (id: string, position: number, extra: Partial<BoardRow> = {}): BoardRow => ({
   playerId: id,
@@ -67,7 +73,8 @@ describe("playablePartners", () => {
 
 describe("decideConfirm", () => {
   const rows = ladder(8);
-  const base = { rows, actorPlayerId: "p3", openChallengeBetween: null, now: NOW };
+  const NONE: InviteUsage = { used: null, openId: null };
+  const base = { rows, actorPlayerId: "p3", usage: NONE, now: NOW };
 
   it("starts with the inviter as challenger when the inviter is below", () => {
     expect(decideConfirm({ ...base, invite: invite({ i: "p5", p: "p3" }) })).toEqual({
@@ -106,7 +113,9 @@ describe("decideConfirm", () => {
   });
 
   it("treats a double confirm as 'already', never a second start", () => {
-    expect(decideConfirm({ ...base, openChallengeBetween: "c1", invite: invite() })).toEqual({
+    expect(
+      decideConfirm({ ...base, usage: { used: null, openId: "c1" }, invite: invite() }),
+    ).toEqual({
       kind: "already",
       challengeId: "c1",
     });
@@ -182,5 +191,84 @@ describe("invite registry", () => {
     expect(reg.isRevoked("n1", NOW + 1000)).toBe(false);
     // Latest-nonce record pruned too, so an old token doesn't block anything later.
     expect(reg.isLive("p5", "n2", NOW + 1000)).toBe(true);
+  });
+});
+
+describe("invite reuse (confirm, close, confirm again)", () => {
+  const rows = ladder(8);
+  const inv = invite(); // iat = NOW - 1000
+  const at = (ms: number) => new Date(ms).toISOString();
+
+  it("counts any challenge since the invite, whatever its status", () => {
+    for (const status of ["open", "played", "withdrawn", "forfeited"]) {
+      const u = inviteUsage([{ id: "c1", status, issuedAt: at(NOW) }], inv);
+      expect(u.used).toEqual({ id: "c1", open: status === "open" });
+    }
+  });
+
+  it("ignores older closed challenges, but notes an older open one", () => {
+    const older = [
+      { id: "old-closed", status: "played", issuedAt: at(NOW - 86_400_000) },
+      { id: "old-open", status: "open", issuedAt: at(NOW - 60_000) },
+    ];
+    expect(inviteUsage(older, inv)).toEqual({ used: null, openId: "old-open" });
+    expect(inviteUsage(older.slice(0, 1), inv)).toEqual({ used: null, openId: null });
+  });
+
+  it("a settled game can't be restarted with the same token", () => {
+    const usage = inviteUsage([{ id: "c1", status: "played", issuedAt: at(NOW) }], inv);
+    expect(
+      decideConfirm({ rows, invite: inv, actorPlayerId: "p3", usage, now: NOW + 5000 }),
+    ).toEqual({
+      kind: "already",
+      challengeId: "c1",
+    });
+  });
+
+  it("says 'already' rather than 'expired' when a used token is rescanned later", () => {
+    const usage = inviteUsage([{ id: "c1", status: "withdrawn", issuedAt: at(NOW) }], inv);
+    expect(
+      decideConfirm({ rows, invite: inv, actorPlayerId: "p3", usage, now: inv.exp + 1 }),
+    ).toMatchObject({
+      kind: "already",
+    });
+  });
+
+  it("still refuses the wrong player or own invite even when used", () => {
+    const usage = inviteUsage([{ id: "c1", status: "played", issuedAt: at(NOW) }], inv);
+    expect(
+      decideConfirm({ rows, invite: inv, actorPlayerId: "p4", usage, now: NOW }),
+    ).toMatchObject({ kind: "error" });
+    expect(
+      decideConfirm({ rows, invite: inv, actorPlayerId: "p5", usage, now: NOW }),
+    ).toMatchObject({ kind: "error" });
+  });
+});
+
+describe("deriveInviteState", () => {
+  const base = { live: true, now: NOW, exp: NOW + 60_000 };
+  const used = (open: boolean): InviteUsage => ({
+    used: { id: "c1", open },
+    openId: open ? "c1" : null,
+  });
+
+  it("is confirmed while this invite's game is open, finished once it's closed", () => {
+    expect(deriveInviteState({ ...base, usage: used(true) })).toBe("confirmed");
+    expect(deriveInviteState({ ...base, usage: used(false) })).toBe("finished");
+    // Even after expiry or cancel, a used invite reports its game.
+    expect(
+      deriveInviteState({ ...base, live: false, now: NOW + 120_000, usage: used(false) }),
+    ).toBe("finished");
+  });
+
+  it("treats an older open challenge between them as confirmed (same rule as confirm)", () => {
+    expect(deriveInviteState({ ...base, usage: { used: null, openId: "old" } })).toBe("confirmed");
+  });
+
+  it("otherwise cancelled, expired or waiting", () => {
+    const none = { used: null, openId: null };
+    expect(deriveInviteState({ ...base, live: false, usage: none })).toBe("cancelled");
+    expect(deriveInviteState({ ...base, now: NOW + 60_000, usage: none })).toBe("expired");
+    expect(deriveInviteState({ ...base, usage: none })).toBe("waiting");
   });
 });

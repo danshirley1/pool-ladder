@@ -64,6 +64,15 @@ export default async function ConfirmPage({ params }: { params: Promise<{ token:
       </PlayScreen>
     );
   }
+  if (s.state === "finished") {
+    return (
+      <PlayMessage
+        title="Already set up"
+        body={`Your game with ${s.inviterName} from this invite has already been played or withdrawn. Start a new one to play again.`}
+        action={{ href: "/play", label: "Start again" }}
+      />
+    );
+  }
   if (s.state === "expired") {
     return (
       <PlayMessage

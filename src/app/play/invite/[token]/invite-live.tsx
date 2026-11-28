@@ -8,7 +8,7 @@ import type { InviteStatus } from "@/server/ladder/play";
 import { cancelInviteAction } from "../../actions";
 import { bigPrimary, bigSecondary, GameOn } from "../../shared";
 
-const TERMINAL = new Set(["confirmed", "expired", "cancelled"]);
+const TERMINAL = new Set(["confirmed", "finished", "expired", "cancelled"]);
 
 export function InviteLive({
   token,
@@ -45,13 +45,15 @@ export function InviteLive({
     );
   }
 
-  if (s.state === "expired" || s.state === "cancelled") {
+  if (s.state === "expired" || s.state === "cancelled" || s.state === "finished") {
     return (
       <div className="flex flex-col gap-4" role="status" aria-live="polite">
         <p className="text-2xl font-bold">
-          {s.state === "expired"
-            ? `Time's up — ${s.partnerName} didn't confirm.`
-            : "This invite was cancelled or declined."}
+          {s.state === "finished"
+            ? `This game with ${s.partnerName} is already done.`
+            : s.state === "expired"
+              ? `Time's up — ${s.partnerName} didn't confirm.`
+              : "This invite was cancelled or declined."}
         </p>
         <Link
           href={s.table ? `/play?table=${encodeURIComponent(s.table)}` : "/play"}

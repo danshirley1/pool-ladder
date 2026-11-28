@@ -14,7 +14,14 @@ import type { BoardRow } from "./board";
 import { insertChallenge } from "./challenges";
 import { fail, LadderError } from "./errors";
 import { inviteRegistry } from "./play-invites";
-import { decideConfirm, playablePartners } from "./play-rules";
+import {
+  decideConfirm,
+  deriveInviteState,
+  inviteUsage,
+  playablePartners,
+  type InviteState,
+  type PairChallenge,
+} from "./play-rules";
 import { getBoardRows } from "./queries";
 import type { Actor } from "./service";
 
@@ -35,21 +42,18 @@ function readInvite(token: string): PlayInvite | null {
 const nameOf = (rows: readonly BoardRow[], id: string) =>
   rows.find((r) => r.playerId === id)?.displayName ?? "the other player";
 
-async function openChallengeBetween(
-  db: Admin,
-  a: string,
-  b: string,
-): Promise<{ id: string; issued_at: string } | null> {
+/** Recent challenges between two players, any status, newest first. */
+async function challengesBetween(db: Admin, a: string, b: string): Promise<PairChallenge[]> {
   const { data, error } = await db
     .from("challenges")
-    .select("id, issued_at")
-    .eq("status", "open")
+    .select("id, status, issued_at")
     .or(
       `and(challenger_id.eq.${a},opponent_id.eq.${b}),and(challenger_id.eq.${b},opponent_id.eq.${a})`,
     )
-    .maybeSingle();
+    .order("issued_at", { ascending: false })
+    .limit(50);
   fail(error);
-  return data;
+  return (data ?? []).map((c) => ({ id: c.id, status: c.status, issuedAt: c.issued_at }));
 }
 
 /** The inviter picks a partner: returns a signed token that expires in PROVISIONAL.playInvite.ttlMs. */
@@ -87,50 +91,79 @@ export type ConfirmResult = {
 };
 
 /** The partner confirms: creates an ordinary open challenge (no notifications), idempotently. */
+/** What confirmInvite needs; Supabase in production, a fake in tests. */
+export type ConfirmStore = {
+  boardRows(): Promise<BoardRow[]>;
+  challengesBetween(a: string, b: string): Promise<PairChallenge[]>;
+  insert(
+    challengerId: string,
+    opponentId: string,
+    rows: readonly BoardRow[],
+    now: Date,
+  ): Promise<{ kind: "created"; challengeId: string } | { kind: "duplicate" }>;
+};
+
+function supabaseConfirmStore(db: Admin): ConfirmStore {
+  return {
+    boardRows: () => getBoardRows(db),
+    challengesBetween: (a, b) => challengesBetween(db, a, b),
+    // No notifications: both players are standing there.
+    insert: (c, o, rows, now) => insertChallenge(db, c, o, rows, now, { notify: false }),
+  };
+}
+
+/** The partner confirms: creates an ordinary open challenge, at most once per invite. */
 export async function confirmInvite(
   db: Admin,
   actor: Actor,
   token: string,
   now = Date.now(),
 ): Promise<ConfirmResult> {
-  if (actor.kind !== "player")
+  return confirmInviteWith(supabaseConfirmStore(db), actor, token, secret(), now);
+}
+
+export async function confirmInviteWith(
+  store: ConfirmStore,
+  actor: Actor,
+  token: string,
+  key: Buffer,
+  now = Date.now(),
+): Promise<ConfirmResult> {
+  if (actor.kind !== "player") {
     throw new LadderError("forbidden", "You need to be on the ladder to play");
-  const v = verifyInvite(token, secret(), now);
+  }
+  // Signature first; expiry is decided below, after "already used" (a rescan of a
+  // finished game should say so, not "expired").
+  const v = verifyInvite(token, key, 0);
   if (!v.ok) {
     throw new LadderError(
-      v.reason === "expired" ? "not_open" : "invalid",
-      v.reason === "expired"
-        ? "This invite has expired. Ask the other player to start again."
-        : "That QR code isn't valid. Ask the other player to show it again.",
+      "invalid",
+      "That QR code isn't valid. Ask the other player to show it again.",
     );
   }
   const invite = v.invite;
-  const rows = await getBoardRows(db);
-  const open = await openChallengeBetween(db, invite.i, invite.p);
-  if (!open && !inviteRegistry.isLive(invite.i, invite.n, now)) {
+  const [rows, pair] = await Promise.all([
+    store.boardRows(),
+    store.challengesBetween(invite.i, invite.p),
+  ]);
+  const usage = inviteUsage(pair, invite);
+  if (!usage.used && !usage.openId && !inviteRegistry.isLive(invite.i, invite.n, now)) {
     throw new LadderError(
       "not_open",
       `This invite was cancelled. Ask ${nameOf(rows, invite.i)} to start again.`,
     );
   }
 
-  const d = decideConfirm({
-    rows,
-    invite,
-    actorPlayerId: actor.playerId,
-    openChallengeBetween: open?.id ?? null,
-    now,
-  });
+  const d = decideConfirm({ rows, invite, actorPlayerId: actor.playerId, usage, now });
   if (d.kind === "error") throw new LadderError(d.code, d.message);
   if (d.kind === "already") return { kind: "already", challengeId: d.challengeId, invite };
 
-  const created = await insertChallenge(db, d.challengerId, d.opponentId, rows, new Date(now), {
-    notify: false, // both players are standing there
-  });
+  const created = await store.insert(d.challengerId, d.opponentId, rows, new Date(now));
   if (created.kind === "duplicate") {
     // A double confirm raced us to the insert.
-    const again = await openChallengeBetween(db, invite.i, invite.p);
-    if (again) return { kind: "already", challengeId: again.id, invite };
+    const again = inviteUsage(await store.challengesBetween(invite.i, invite.p), invite);
+    const id = again.used?.id ?? again.openId;
+    if (id) return { kind: "already", challengeId: id, invite };
     throw new LadderError("stale_board", "Something changed, try again");
   }
   return { kind: "started", challengeId: created.challengeId, invite };
@@ -150,7 +183,7 @@ export function revokeInvite(
   return invite;
 }
 
-export type InviteState = "waiting" | "confirmed" | "expired" | "cancelled";
+export type { InviteState } from "./play-rules";
 export type InviteStatus = {
   state: InviteState;
   expiresAt: number;
@@ -175,15 +208,18 @@ export async function inviteStatus(
   const invite = readInvite(token);
   if (!invite || (as === "inviter" ? invite.i : invite.p) !== actorPlayerId) return null;
 
-  const rows = await getBoardRows(db);
-  const open = await openChallengeBetween(db, invite.i, invite.p);
+  const [rows, pair] = await Promise.all([
+    getBoardRows(db),
+    challengesBetween(db, invite.i, invite.p),
+  ]);
   const rank = (id: string) => rows.find((r) => r.playerId === id)?.position ?? null;
-
-  let state: InviteState;
-  if (open && Date.parse(open.issued_at) >= invite.iat) state = "confirmed";
-  else if (!inviteRegistry.isLive(invite.i, invite.n, now)) state = "cancelled";
-  else if (now >= invite.exp) state = "expired";
-  else state = "waiting";
+  // Same rule as confirm: any challenge since the invite means it's been used.
+  const state: InviteState = deriveInviteState({
+    usage: inviteUsage(pair, invite),
+    live: inviteRegistry.isLive(invite.i, invite.n, now),
+    now,
+    exp: invite.exp,
+  });
 
   return {
     state,

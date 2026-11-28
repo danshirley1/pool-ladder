@@ -43,6 +43,57 @@ export function playablePartners(rows: readonly BoardRow[], myId: string): Playa
   return out;
 }
 
+/** A challenge between the inviter and partner (any status). */
+export type PairChallenge = { id: string; status: string; issuedAt: string };
+
+export type InviteUsage = {
+  /** The challenge this invite created: the first one between the pair issued at/after invite.iat. */
+  used: { id: string; open: boolean } | null;
+  /** Any open challenge between the pair (possibly older than the invite). */
+  openId: string | null;
+};
+
+/**
+ * Has this invite already been used? Any challenge between the pair issued
+ * at or after the invite was created counts, whatever its status, so a game
+ * that's been reported or withdrawn can't be restarted with the same token.
+ */
+export function inviteUsage(challenges: readonly PairChallenge[], invite: PlayInvite): InviteUsage {
+  const since = challenges
+    .filter((c) => Date.parse(c.issuedAt) >= invite.iat)
+    .sort((a, b) => Date.parse(a.issuedAt) - Date.parse(b.issuedAt))[0];
+  const open = challenges.find((c) => c.status === "open");
+  return {
+    used: since ? { id: since.id, open: since.status === "open" } : null,
+    openId: open?.id ?? null,
+  };
+}
+
+export type InviteState = "waiting" | "confirmed" | "finished" | "expired" | "cancelled";
+
+/**
+ * The invite's state for both screens (same rule as confirm):
+ * confirmed = a game between them is open (this invite's, or an older one);
+ * finished = this invite's game has been reported or withdrawn.
+ */
+export function deriveInviteState({
+  usage,
+  live,
+  now,
+  exp,
+}: {
+  usage: InviteUsage;
+  live: boolean;
+  now: number;
+  exp: number;
+}): InviteState {
+  if (usage.used) return usage.used.open ? "confirmed" : "finished";
+  if (usage.openId) return "confirmed";
+  if (!live) return "cancelled";
+  if (now >= exp) return "expired";
+  return "waiting";
+}
+
 export type ConfirmDecision =
   | { kind: "start"; challengerId: string; opponentId: string }
   | { kind: "already"; challengeId: string }
@@ -57,14 +108,14 @@ export function decideConfirm({
   rows,
   invite,
   actorPlayerId,
-  openChallengeBetween,
+  usage,
   now,
 }: {
   rows: readonly BoardRow[];
   invite: PlayInvite;
   actorPlayerId: string;
-  /** Id of an open challenge between inviter and partner, if any. */
-  openChallengeBetween: string | null;
+  /** From inviteUsage: challenges between inviter and partner. */
+  usage: InviteUsage;
   now: number;
 }): ConfirmDecision {
   const name = (id: string) =>
@@ -72,13 +123,6 @@ export function decideConfirm({
   const inviter = name(invite.i);
   const partner = name(invite.p);
 
-  if (now >= invite.exp) {
-    return {
-      kind: "error",
-      code: "not_open",
-      message: `This invite has expired. Ask ${inviter} to start again.`,
-    };
-  }
   if (actorPlayerId === invite.i) {
     return {
       kind: "error",
@@ -89,7 +133,16 @@ export function decideConfirm({
   if (actorPlayerId !== invite.p) {
     return { kind: "error", code: "forbidden", message: "This invite is for someone else." };
   }
-  if (openChallengeBetween) return { kind: "already", challengeId: openChallengeBetween };
+  // Used already (even if since reported/withdrawn), or they already have a game on: never a second start.
+  if (usage.used) return { kind: "already", challengeId: usage.used.id };
+  if (usage.openId) return { kind: "already", challengeId: usage.openId };
+  if (now >= invite.exp) {
+    return {
+      kind: "error",
+      code: "not_open",
+      message: `This invite has expired. Ask ${inviter} to start again.`,
+    };
+  }
 
   const forward = challengeEligibility(rows, invite.i, invite.p);
   if (forward.ok) return { kind: "start", challengerId: invite.i, opponentId: invite.p };
