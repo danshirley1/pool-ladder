@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BoardRow } from "@/server/ladder/board";
-import { formatLastPlayed, toBoardView } from "./view-model";
+import { formatLastPlayed, toBoardResponse, toBoardView } from "./view-model";
 
 const NOW = Date.parse("2026-11-28T18:00:00Z");
 const daysAgo = (d: number) => new Date(NOW - d * 24 * 60 * 60 * 1000).toISOString();
@@ -55,12 +55,12 @@ describe("toBoardView", () => {
   ];
 
   it("keeps active players only, ordered by position", () => {
-    const view = toBoardView({ rows, challengeable: [], me: null }, NOW);
+    const view = toBoardView(toBoardResponse(rows, null, []), NOW);
     expect(view.map((r) => r.playerId)).toEqual(["a", "c", "d"]);
   });
 
   it("flags the signed-in player and challengeable rows", () => {
-    const view = toBoardView({ rows, challengeable: ["a", "c"], me: "d" }, NOW);
+    const view = toBoardView(toBoardResponse(rows, "d", ["a", "c"]), NOW);
     expect(view.find((r) => r.playerId === "d")).toMatchObject({
       isMe: true,
       challengeable: false,
@@ -70,12 +70,12 @@ describe("toBoardView", () => {
   });
 
   it("marks nobody as me when logged out", () => {
-    const view = toBoardView({ rows, challengeable: [], me: null }, NOW);
+    const view = toBoardView(toBoardResponse(rows, null, []), NOW);
     expect(view.some((r) => r.isMe)).toBe(false);
   });
 
   it("formats last played and carries the managed flag", () => {
-    const view = toBoardView({ rows, challengeable: [], me: null }, NOW);
+    const view = toBoardView(toBoardResponse(rows, null, []), NOW);
     expect(view[0]).toMatchObject({ playerId: "a", lastPlayed: "Yesterday", managed: false });
     expect(view[1]).toMatchObject({ playerId: "c", lastPlayed: "—", managed: true });
   });
@@ -94,15 +94,45 @@ describe("toBoardView challengeOpen", () => {
 
   it("flags players I have an open challenge with, either direction", () => {
     const rows = [row("a", 1, ["me"]), row("b", 2), row("c", 3), row("me", 4, ["c"])];
-    const view = toBoardView({ rows, challengeable: ["b"], me: "me" }, NOW);
+    const view = toBoardView(toBoardResponse(rows, "me", ["b"]), NOW);
     const open = Object.fromEntries(view.map((r) => [r.playerId, r.challengeOpen]));
     expect(open).toEqual({ a: true, b: false, c: true, me: false });
   });
 
   it("flags nothing when logged out", () => {
     const rows = [row("a", 1, ["b"]), row("b", 2, ["a"])];
-    expect(
-      toBoardView({ rows, challengeable: [], me: null }, NOW).some((r) => r.challengeOpen),
-    ).toBe(false);
+    expect(toBoardView(toBoardResponse(rows, null, []), NOW).some((r) => r.challengeOpen)).toBe(
+      false,
+    );
+  });
+});
+
+describe("toBoardResponse", () => {
+  const row = (id: string, position: number, extra: Partial<BoardRow> = {}): BoardRow => ({
+    playerId: id,
+    displayName: id,
+    position,
+    managed: false,
+    active: true,
+    lastPlayedAt: null,
+    openChallengeWith: [],
+    ...extra,
+  });
+
+  it("sends active rows only, without challenge pairings", () => {
+    const res = toBoardResponse(
+      [row("a", 1, { openChallengeWith: ["b"] }), row("x", 2, { active: false }), row("b", 3)],
+      null,
+      [],
+    );
+    expect(res.rows.map((r) => r.playerId)).toEqual(["a", "b"]);
+    expect(JSON.stringify(res)).not.toContain("openChallengeWith");
+    expect(res.rows.every((r) => r.challengeOpen === false)).toBe(true);
+  });
+
+  it("keeps me and challengeable", () => {
+    const res = toBoardResponse([row("a", 1), row("me", 2)], "me", new Set(["a"]));
+    expect(res.me).toBe("me");
+    expect(res.challengeable).toEqual(["a"]);
   });
 });

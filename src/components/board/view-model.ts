@@ -1,11 +1,52 @@
 import type { BoardRow } from "@/server/ladder/board";
 
+/** A board row as sent to the browser: active players only, no challenge pairings. */
+export type BoardApiRow = {
+  playerId: string;
+  displayName: string;
+  position: number;
+  managed: boolean;
+  lastPlayedAt: string | null;
+  /** An open challenge between the signed-in player and this player (either direction). */
+  challengeOpen: boolean;
+};
+
 /** Shape of GET /api/board. */
 export type BoardResponse = {
-  rows: BoardRow[];
+  rows: BoardApiRow[];
   challengeable: string[];
   me: string | null;
 };
+
+/**
+ * Server side: trim the read model to what the board shows. Active rows only,
+ * `openChallengeWith` replaced by a per-row `challengeOpen` for the viewer.
+ */
+export function toBoardResponse(
+  rows: readonly BoardRow[],
+  me: string | null,
+  challengeable: Iterable<string>,
+): BoardResponse {
+  const meRow = me ? rows.find((r) => r.playerId === me) : undefined;
+  const openWithMe = (r: BoardRow) =>
+    !!me &&
+    r.playerId !== me &&
+    (r.openChallengeWith.includes(me) || !!meRow?.openChallengeWith.includes(r.playerId));
+  return {
+    rows: rows
+      .filter((r) => r.active)
+      .map((r) => ({
+        playerId: r.playerId,
+        displayName: r.displayName,
+        position: r.position,
+        managed: r.managed,
+        lastPlayedAt: r.lastPlayedAt,
+        challengeOpen: openWithMe(r),
+      })),
+    challengeable: [...challengeable],
+    me,
+  };
+}
 
 export type BoardViewRow = {
   playerId: string;
@@ -36,16 +77,10 @@ export function formatLastPlayed(iso: string | null | undefined, now: number): s
   return "Over a year ago";
 }
 
-/** Active players only, ordered by position, flagged for the signed-in player. */
+/** Ordered by position, flagged for the signed-in player. */
 export function toBoardView(res: BoardResponse, now: number): BoardViewRow[] {
   const challengeable = new Set(res.challengeable);
-  const meRow = res.me ? res.rows.find((r) => r.playerId === res.me) : undefined;
-  const openWithMe = (r: BoardRow) =>
-    !!res.me &&
-    r.playerId !== res.me &&
-    (r.openChallengeWith.includes(res.me) || !!meRow?.openChallengeWith.includes(r.playerId));
-  return res.rows
-    .filter((r) => r.active)
+  return [...res.rows]
     .sort((a, b) => a.position - b.position)
     .map((r) => ({
       playerId: r.playerId,
@@ -55,6 +90,6 @@ export function toBoardView(res: BoardResponse, now: number): BoardViewRow[] {
       lastPlayed: formatLastPlayed(r.lastPlayedAt, now),
       isMe: r.playerId === res.me,
       challengeable: challengeable.has(r.playerId),
-      challengeOpen: openWithMe(r),
+      challengeOpen: r.challengeOpen,
     }));
 }

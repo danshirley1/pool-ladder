@@ -8,6 +8,8 @@ import {
   joinLadder,
   reportResult,
   voidResult,
+  addManagedPlayer,
+  setPlayerActive,
   type Actor,
 } from "./service";
 import { issueChallenge, withdrawChallenge } from "./challenges";
@@ -254,6 +256,34 @@ describe("challenges", () => {
     // A new challenge for the pair is allowed once the old one is closed; staff can withdraw it.
     const again = await issueChallenge(db, bob, amy.playerId);
     await expect(withdrawChallenge(db, staff, again)).resolves.toBeUndefined();
+  });
+});
+
+describe("staff-only player management", () => {
+  it("players can't add managed players or change who's active; staff can", async () => {
+    const amy = await selfPlayer("Amy");
+
+    await expect(addManagedPlayer(db, amy, "Mo")).rejects.toMatchObject({ code: "forbidden" });
+    const mo = await addManagedPlayer(db, staff, "Mo");
+    expect(await names()).toEqual(["Amy", "Mo"]);
+
+    await expect(setPlayerActive(db, amy, mo, false)).rejects.toMatchObject({ code: "forbidden" });
+    await setPlayerActive(db, staff, mo, false);
+    const { data } = await db.from("players").select("active").eq("id", mo).single();
+    expect(data!.active).toBe(false);
+    await expect(
+      setPlayerActive(db, staff, "00000000-0000-4000-8000-000000000000", true),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("staff can confirm a disputed result", async () => {
+    const amy = await selfPlayer("Amy");
+    const bob = await selfPlayer("Bob");
+    const r = await reportResult(db, bob, result(bob.playerId, amy.playerId, bob.playerId));
+    await disputeResult(db, amy, r.matchId);
+    await confirmResult(db, staff, r.matchId);
+    const { data } = await db.from("matches").select("status").eq("id", r.matchId).single();
+    expect(data!.status).toBe("confirmed");
   });
 });
 

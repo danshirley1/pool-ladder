@@ -11,6 +11,7 @@ export async function GET() {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (e) {
+    console.error("[board] couldn't load the board", e);
     return NextResponse.json(
       { error: ladderErrorMessage(e) },
       { status: 500, headers: { "Cache-Control": "no-store" } },
