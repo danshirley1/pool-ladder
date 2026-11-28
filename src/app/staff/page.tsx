@@ -21,11 +21,16 @@ export default async function StaffHome() {
             </span>
           </Link>
         </li>
-        <li className="rounded-md border border-cream/15 p-4 text-cream/60">
-          <span className="font-semibold">Results queue</span>
-          <span className="block text-sm">
-            Coming soon: confirm results for managed players and settle disputes.
-          </span>
+        <li>
+          <Link
+            href="/staff/results"
+            className="block rounded-md border border-brass/50 bg-felt-dark/50 p-4 hover:bg-felt-light"
+          >
+            <span className="font-semibold text-brass">Results</span>
+            <span className="block text-sm text-cream/75">
+              Enter results for managed players, and confirm or void pending and disputed ones.
+            </span>
+          </Link>
         </li>
       </ul>
     </FeltPage>

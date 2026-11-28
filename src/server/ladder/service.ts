@@ -5,7 +5,6 @@ import { LADDER_RULES } from "@/lib/ladder/rules";
 import type { Database } from "@/lib/supabase/database.types";
 import { ALREADY_ON_LADDER, fail, isUniqueViolation, LadderError } from "./errors";
 import { reportResultInput, type ReportResultInput } from "./report";
-import { OWN_MATCH_MESSAGE, staffPlaysInMatch } from "./staff";
 
 export { LadderError } from "./errors";
 export { reportResultInput, type ReportResultInput } from "./report";
@@ -37,20 +36,6 @@ async function getPlayers(db: Admin, ids: string[]) {
   const { data, error } = await db.from("players").select("id, kind, user_id").in("id", ids);
   fail(error);
   return new Map((data ?? []).map((p) => [p.id, p]));
-}
-
-/** Staff may be players too, but never act as staff on a match they play in. */
-async function assertStaffNotPlaying(db: Admin, actor: Actor, playerIds: string[]) {
-  if (actor.kind !== "staff") return;
-  const players = await getPlayers(db, playerIds);
-  if (
-    staffPlaysInMatch(
-      actor.userId,
-      [...players.values()].map((p) => p.user_id),
-    )
-  ) {
-    throw new LadderError("forbidden", OWN_MATCH_MESSAGE);
-  }
 }
 
 /** New players join at the foot. */
@@ -117,7 +102,6 @@ export async function reportResult(
   const posA = board.indexOf(input.playerAId);
   const posB = board.indexOf(input.playerBId);
   if (posA === -1 || posB === -1) throw new LadderError("not_found", "Player not on the board");
-  await assertStaffNotPlaying(db, actor, [input.playerAId, input.playerBId]);
 
   // Challenger is the lower-placed player.
   const [challengerId, opponentId] =
@@ -209,10 +193,7 @@ export async function reportResult(
 
 /** The opponent of a self-serve report, or staff. Never the reporter. */
 async function assertCanRespond(db: Admin, actor: Actor, match: MatchRow) {
-  if (actor.kind === "staff") {
-    await assertStaffNotPlaying(db, actor, [match.challenger_id, match.opponent_id]);
-    return;
-  }
+  if (actor.kind === "staff") return;
   if (match.reported_by_staff || match.reported_by_user === actor.userId) {
     throw new LadderError("forbidden", "You can't confirm a result you reported");
   }
@@ -252,9 +233,7 @@ export async function disputeResult(db: Admin, actor: Actor, matchId: string) {
 /** Staff throw a result out (e.g. after a dispute). Nobody moves. */
 export async function voidResult(db: Admin, actor: Actor, matchId: string) {
   if (actor.kind !== "staff") throw new LadderError("forbidden", "Staff only");
-  const match = await getMatch(db, matchId);
-  await assertStaffNotPlaying(db, actor, [match.challenger_id, match.opponent_id]);
-  await resolve(db, match, "void");
+  await resolve(db, await getMatch(db, matchId), "void");
 }
 
 /** Staff add a managed player (no login of their own); they join at the foot. */

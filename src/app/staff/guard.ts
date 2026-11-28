@@ -3,18 +3,32 @@ import { notFound, redirect } from "next/navigation";
 import { requireActor, resolveActor } from "@/server/auth/resolve-actor";
 import { LadderError } from "@/server/ladder/errors";
 import type { Actor } from "@/server/ladder/service";
-import { staffGate } from "@/server/ladder/staff";
+import { staffGate, staffLoginHref, type StaffGate } from "@/server/ladder/staff";
 import { currentUserAndPlayer } from "../join/current";
 
-/**
- * For staff pages and the layout: logged out → /login?next=…, non-staff → 404.
- * Call it in each page too (layouts aren't re-run on every navigation).
- */
-export async function staffPageGuard(next = "/staff"): Promise<Actor & { kind: "staff" }> {
+async function decide(): Promise<{ gate: StaffGate; actor: Actor | null }> {
   const { user } = await currentUserAndPlayer();
   const actor = user ? await resolveActor() : null;
-  const gate = staffGate({ signedIn: !!user, isStaff: actor?.kind === "staff" });
-  if (gate === "login") redirect(`/login?next=${encodeURIComponent(next)}`);
+  return { gate: staffGate({ signedIn: !!user, isStaff: actor?.kind === "staff" }), actor };
+}
+
+/**
+ * For the layout: 404s non-staff, but leaves logged-out visitors to the page,
+ * which knows its own path for /login?next=… Returns whether to show staff chrome.
+ */
+export async function staffLayoutGate(): Promise<boolean> {
+  const { gate } = await decide();
+  if (gate === "not_found") notFound();
+  return gate === "ok";
+}
+
+/**
+ * For every staff page (layouts aren't re-run on every navigation): logged out
+ * → /login?next=<this page>, non-staff → 404.
+ */
+export async function staffPageGuard(path: string): Promise<Actor & { kind: "staff" }> {
+  const { gate, actor } = await decide();
+  if (gate === "login") redirect(staffLoginHref(path));
   if (gate === "not_found" || actor?.kind !== "staff") notFound();
   return actor;
 }

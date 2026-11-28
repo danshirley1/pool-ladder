@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseManagedPlayerInput, staffGate, staffPlaysInMatch } from "./staff";
+import { parseManagedPlayerInput, staffGate, staffLoginHref } from "./staff";
 
 describe("staffGate", () => {
   it("lets staff in", () => {
@@ -38,19 +38,32 @@ describe("parseManagedPlayerInput", () => {
   });
 });
 
-describe("staffPlaysInMatch (can't act on own match)", () => {
-  it("is true when the staff member is either player", () => {
-    expect(staffPlaysInMatch("u-staff", ["u-staff", "u-ann"])).toBe(true);
-    expect(staffPlaysInMatch("u-staff", ["u-ann", "u-staff"])).toBe(true);
+describe("staffLoginHref", () => {
+  const nextOf = (href: string) => new URL(href, "http://x").searchParams.get("next");
+
+  it.each(["/staff", "/staff/players", "/staff/results/new", "/staff/results?notice=x"])(
+    "keeps %s",
+    (path) => {
+      expect(nextOf(staffLoginHref(path))).toBe(path);
+    },
+  );
+
+  it.each([
+    "/",
+    "/matches",
+    "/staffroom",
+    "//evil.example/staff",
+    "/\\evil.example",
+    "https://evil.example/staff",
+    "javascript:alert(1)",
+    "",
+    null,
+    undefined,
+  ])("falls back to /staff for %j", (path) => {
+    expect(nextOf(staffLoginHref(path))).toBe("/staff");
   });
 
-  it("is false for other people's matches, including managed (null) players", () => {
-    expect(staffPlaysInMatch("u-staff", ["u-ann", "u-bob"])).toBe(false);
-    expect(staffPlaysInMatch("u-staff", [null, null])).toBe(false);
-    expect(staffPlaysInMatch("u-staff", [undefined, "u-ann"])).toBe(false);
-  });
-
-  it("never matches an empty staff id", () => {
-    expect(staffPlaysInMatch("", [null, ""])).toBe(false);
+  it("starts at /login", () => {
+    expect(staffLoginHref("/staff/players")).toBe("/login?next=%2Fstaff%2Fplayers");
   });
 });

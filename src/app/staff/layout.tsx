@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { staffPageGuard } from "./guard";
+import { staffLayoutGate } from "./guard";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
-  await staffPageGuard();
+  // Logged out: render nothing staff-ish; the page redirects to login with its own path.
+  if (!(await staffLayoutGate())) return children;
   return (
     <>
       <div className="bg-brass text-felt-dark">
@@ -14,6 +15,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             </Link>
             <Link href="/staff/players" className="hover:underline">
               Players
+            </Link>
+            <Link href="/staff/results" className="hover:underline">
+              Results
             </Link>
           </nav>
         </div>

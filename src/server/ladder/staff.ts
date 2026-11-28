@@ -1,3 +1,4 @@
+import { safeNext } from "@/lib/auth/safe-next";
 import { joinInput } from "./join";
 
 /** Staff-area helpers. Pure: no server-only imports. */
@@ -22,15 +23,12 @@ export function parseManagedPlayerInput(raw: { displayName: unknown }) {
 }
 
 /**
- * True if this staff user is one of the match's players. Staff may also be
- * players, but nobody (staff included) may report-on-behalf, confirm, dispute
- * or void a match they play in.
+ * Where to send a logged-out visitor to a staff page: /login with `next` set to
+ * that page. Only safe, same-origin paths under /staff are kept; anything else
+ * becomes /staff.
  */
-export function staffPlaysInMatch(
-  staffUserId: string,
-  playerUserIds: readonly (string | null | undefined)[],
-): boolean {
-  return playerUserIds.some((id) => !!id && id === staffUserId);
+export function staffLoginHref(next: unknown): string {
+  const safe = safeNext(next);
+  const path = safe && /^\/staff(?:[/?#]|$)/.test(safe) ? safe : "/staff";
+  return `/login?next=${encodeURIComponent(path)}`;
 }
-
-export const OWN_MATCH_MESSAGE = "Staff can't enter or settle a result for a match they play in";

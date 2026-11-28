@@ -3,6 +3,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { BoardRow } from "./board";
 import { z } from "zod";
 import type { MatchRaw } from "./matches";
+import type { QueueRaw } from "./queue";
 import type { ResultCursor, ResultRaw, ResultStatus } from "./results";
 
 /** Ids are interpolated into PostgREST filters; refuse anything that isn't a uuid. */
@@ -177,4 +178,44 @@ export async function getResults(
     rows,
     next: (data ?? []).length > limit ? { playedAt: last.played_at, id: last.id } : null,
   };
+}
+
+/** Pending and disputed results for the staff queue, oldest report first. */
+export async function getStaffQueue(
+  db: SupabaseClient<Database>,
+  limit = 200,
+): Promise<QueueRaw[]> {
+  const { data, error } = await db
+    .from("matches")
+    .select(
+      "id, status, created_at, played_at, confirm_by, winner_id, challenger_id, opponent_id, challenger_frames, opponent_frames",
+    )
+    .in("status", ["pending", "disputed"])
+    .order("created_at", { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  if (!data?.length) return [];
+
+  const ids = [...new Set(data.flatMap((m) => [m.challenger_id, m.opponent_id]))];
+  const { data: players, error: pErr } = await db
+    .from("players")
+    .select("id, display_name")
+    .in("id", ids);
+  if (pErr) throw new Error(pErr.message);
+  const name = new Map((players ?? []).map((p) => [p.id, p.display_name]));
+
+  return data.map((m) => ({
+    id: m.id,
+    status: m.status as QueueRaw["status"],
+    createdAt: m.created_at,
+    playedAt: m.played_at,
+    confirmBy: m.confirm_by,
+    winnerId: m.winner_id,
+    challengerId: m.challenger_id,
+    opponentId: m.opponent_id,
+    challengerFrames: m.challenger_frames,
+    opponentFrames: m.opponent_frames,
+    challengerName: name.get(m.challenger_id) ?? "Unknown player",
+    opponentName: name.get(m.opponent_id) ?? "Unknown player",
+  }));
 }
