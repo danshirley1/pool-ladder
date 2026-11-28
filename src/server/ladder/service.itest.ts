@@ -10,6 +10,7 @@ import {
   voidResult,
   type Actor,
 } from "./service";
+import { issueChallenge, withdrawChallenge } from "./challenges";
 
 const db = adminClient();
 const DAY = 24 * 60 * 60 * 1000;
@@ -176,6 +177,83 @@ describe("self-serve vs self-serve", () => {
     ).rejects.toMatchObject({
       code: "forbidden",
     });
+  });
+});
+
+describe("inactive players", () => {
+  it("players can't report by or against an inactive player; staff can", async () => {
+    const amy = await selfPlayer("Amy");
+    const bob = await selfPlayer("Bob");
+    await db.from("players").update({ active: false }).eq("id", amy.playerId);
+
+    await expect(
+      reportResult(db, bob, result(bob.playerId, amy.playerId, bob.playerId)),
+    ).rejects.toMatchObject({ code: "forbidden", message: /inactive/ });
+    await expect(
+      reportResult(db, amy, result(amy.playerId, bob.playerId, amy.playerId)),
+    ).rejects.toMatchObject({ code: "forbidden", message: /You're marked inactive/ });
+    await expect(
+      reportResult(db, staff, result(bob.playerId, amy.playerId, bob.playerId)),
+    ).resolves.toMatchObject({ status: "confirmed" });
+  });
+});
+
+describe("challenges", () => {
+  it("issues a challenge up the ladder and queues notifications for a self-serve opponent", async () => {
+    const amy = await selfPlayer("Amy");
+    const bob = await selfPlayer("Bob");
+    const id = await issueChallenge(db, bob, amy.playerId);
+
+    const { data: ch } = await db.from("challenges").select("*").eq("id", id).single();
+    expect(ch).toMatchObject({
+      challenger_id: bob.playerId,
+      opponent_id: amy.playerId,
+      status: "open",
+    });
+    const { data: notes } = await db.from("notifications").select("kind").eq("challenge_id", id);
+    expect(notes!.map((n) => n.kind)).toContain("challenge_received");
+  });
+
+  it("queues no notifications for a managed opponent", async () => {
+    const ann = await joinLadder(db, { displayName: "Ann", kind: "managed" });
+    const bob = await selfPlayer("Bob");
+    const id = await issueChallenge(db, bob, ann);
+    const { data: notes } = await db.from("notifications").select("id").eq("challenge_id", id);
+    expect(notes).toHaveLength(0);
+  });
+
+  it("rejects a duplicate open challenge, downward challenges and staff", async () => {
+    const amy = await selfPlayer("Amy");
+    const bob = await selfPlayer("Bob");
+    await issueChallenge(db, bob, amy.playerId);
+    await expect(issueChallenge(db, bob, amy.playerId)).rejects.toMatchObject({ code: "invalid" });
+    await expect(issueChallenge(db, amy, bob.playerId)).rejects.toMatchObject({
+      code: "invalid", // open challenge already exists between the pair
+    });
+    await expect(issueChallenge(db, staff, amy.playerId)).rejects.toMatchObject({
+      code: "forbidden",
+    });
+  });
+
+  it("only the challenger or staff can withdraw, and only while open", async () => {
+    const amy = await selfPlayer("Amy");
+    const bob = await selfPlayer("Bob");
+    const id = await issueChallenge(db, bob, amy.playerId);
+
+    await expect(withdrawChallenge(db, amy, id)).rejects.toMatchObject({ code: "forbidden" });
+    await withdrawChallenge(db, bob, id);
+    const { data: ch } = await db
+      .from("challenges")
+      .select("status, closed_at")
+      .eq("id", id)
+      .single();
+    expect(ch!.status).toBe("withdrawn");
+    expect(ch!.closed_at).not.toBeNull();
+    await expect(withdrawChallenge(db, bob, id)).rejects.toMatchObject({ code: "not_open" });
+
+    // A new challenge for the pair is allowed once the old one is closed; staff can withdraw it.
+    const again = await issueChallenge(db, bob, amy.playerId);
+    await expect(withdrawChallenge(db, staff, again)).resolves.toBeUndefined();
   });
 });
 

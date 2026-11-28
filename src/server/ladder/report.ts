@@ -108,3 +108,21 @@ export function parseReportForm(
     playedAt: noon > now ? now : noon,
   });
 }
+
+/**
+ * Players can't report by or against an inactive player (staff still can).
+ * Returns the refusal message, or null if fine.
+ */
+export function inactiveReportError(
+  actorKind: "player" | "staff",
+  players: readonly { id: string; active: boolean; isMe?: boolean }[],
+): string | null {
+  if (actorKind === "staff") return null;
+  if (players.some((p) => p.isMe && !p.active)) {
+    return "You're marked inactive. Ask staff to reactivate you first";
+  }
+  if (players.some((p) => !p.active)) {
+    return "That player is inactive. Ask staff to reactivate them or enter the result";
+  }
+  return null;
+}

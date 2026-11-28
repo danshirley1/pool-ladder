@@ -4,7 +4,7 @@ import { applyResult, canChallenge, type Board, type Move } from "@/lib/ladder/l
 import { LADDER_RULES } from "@/lib/ladder/rules";
 import type { Database } from "@/lib/supabase/database.types";
 import { ALREADY_ON_LADDER, fail, isUniqueViolation, LadderError } from "./errors";
-import { reportResultInput, type ReportResultInput } from "./report";
+import { inactiveReportError, reportResultInput, type ReportResultInput } from "./report";
 
 export { LadderError } from "./errors";
 export { reportResultInput, type ReportResultInput } from "./report";
@@ -33,7 +33,10 @@ async function getMatch(db: Admin, matchId: string): Promise<MatchRow> {
 }
 
 async function getPlayers(db: Admin, ids: string[]) {
-  const { data, error } = await db.from("players").select("id, kind, user_id").in("id", ids);
+  const { data, error } = await db
+    .from("players")
+    .select("id, kind, user_id, active")
+    .in("id", ids);
   fail(error);
   return new Map((data ?? []).map((p) => [p.id, p]));
 }
@@ -102,6 +105,18 @@ export async function reportResult(
   const posA = board.indexOf(input.playerAId);
   const posB = board.indexOf(input.playerBId);
   if (posA === -1 || posB === -1) throw new LadderError("not_found", "Player not on the board");
+  if (actor.kind === "player") {
+    const pair = await getPlayers(db, [input.playerAId, input.playerBId]);
+    const inactive = inactiveReportError(
+      "player",
+      [...pair.values()].map((p) => ({
+        id: p.id,
+        active: p.active,
+        isMe: p.id === actor.playerId,
+      })),
+    );
+    if (inactive) throw new LadderError("forbidden", inactive);
+  }
 
   // Challenger is the lower-placed player.
   const [challengerId, opponentId] =

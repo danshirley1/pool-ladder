@@ -1,7 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { staffLoginHref } from "@/server/ladder/staff";
 
-/** Refreshes the Supabase auth session cookie on each request. */
+const isStaffPath = (path: string) => path === "/staff" || path.startsWith("/staff/");
+
+/**
+ * Refreshes the Supabase auth session cookie on each request, and keeps
+ * logged-out visitors out of /staff/** (deny by default; each staff page still
+ * checks staff membership itself).
+ */
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -18,7 +25,16 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname, search } = request.nextUrl;
+  if (!user && isStaffPath(pathname)) {
+    const redirect = NextResponse.redirect(new URL(staffLoginHref(pathname + search), request.url));
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
   return response;
 }
 

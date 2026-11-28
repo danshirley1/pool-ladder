@@ -35,6 +35,11 @@ function QueueCard({ r }: { r: QueueRow }) {
         Played {r.playedOn} · reported {r.reportedOn}
         {r.deadline ? ` · ${r.deadline}` : ""}
       </p>
+      {r.status === "pending" && r.deadline && r.deadline !== "overdue" && (
+        <p className="text-xs text-cream/70">
+          The opponent hasn&apos;t answered yet ({r.deadline}). Confirming now settles it for them.
+        </p>
+      )}
       {error && <FormError>{error}</FormError>}
       {askVoid ? (
         <div className="space-y-2">
@@ -69,7 +74,11 @@ function QueueCard({ r }: { r: QueueRow }) {
               disabled={busy}
               className="w-full rounded-md bg-brass px-3 py-2 font-semibold text-felt-dark hover:bg-brass-dark disabled:opacity-60"
             >
-              {confirming ? "Confirming…" : "Confirm"}
+              {confirming
+                ? "Confirming…"
+                : r.status === "pending" && r.deadline !== "overdue"
+                  ? "Confirm now"
+                  : "Confirm"}
             </button>
           </form>
           <button

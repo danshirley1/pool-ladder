@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { londonDate, parseReportForm } from "./report";
+import { inactiveReportError, londonDate, parseReportForm } from "./report";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const OPP = "22222222-2222-4222-8222-222222222222";
@@ -137,5 +137,35 @@ describe("londonDate", () => {
 
   it("matches UTC in winter", () => {
     expect(londonDate(new Date("2026-12-01T23:30:00Z"))).toBe("2026-12-01");
+  });
+});
+
+describe("inactiveReportError", () => {
+  const me = { id: "me", active: true, isMe: true };
+  const them = { id: "them", active: true };
+
+  it("allows two active players", () => {
+    expect(inactiveReportError("player", [me, them])).toBeNull();
+  });
+
+  it("refuses a player reporting while inactive", () => {
+    expect(inactiveReportError("player", [{ ...me, active: false }, them])).toMatch(
+      /You're marked inactive/,
+    );
+  });
+
+  it("refuses a player reporting against an inactive opponent", () => {
+    expect(inactiveReportError("player", [me, { ...them, active: false }])).toMatch(
+      /That player is inactive/,
+    );
+  });
+
+  it("lets staff enter results for inactive players", () => {
+    expect(
+      inactiveReportError("staff", [
+        { id: "a", active: false },
+        { id: "b", active: false },
+      ]),
+    ).toBeNull();
   });
 });
