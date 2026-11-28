@@ -66,6 +66,12 @@ export async function SiteHeader() {
             Results
           </Link>
           <Link
+            href="/prizes"
+            className="text-sm text-cream/80 underline-offset-4 hover:text-brass hover:underline"
+          >
+            Prizes
+          </Link>
+          <Link
             href="/how-it-works"
             className="text-sm text-cream/80 underline-offset-4 hover:text-brass hover:underline"
           >

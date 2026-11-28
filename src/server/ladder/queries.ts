@@ -4,6 +4,7 @@ import type { BoardRow } from "./board";
 import { z } from "zod";
 import type { ChallengeRaw } from "./challenges-view";
 import type { MatchRaw } from "./matches";
+import type { SnapshotRow, WindowMatch } from "./prizes";
 import type { QueueRaw } from "./queue";
 import type { ResultCursor, ResultRaw, ResultStatus } from "./results";
 
@@ -271,4 +272,63 @@ export async function countOpenChallengesAgainst(
     .eq("opponent_id", playerId);
   if (error) throw new Error(error.message);
   return count ?? 0;
+}
+
+/** The prize cycle in effect on `today` (latest start on or before it), if any. */
+export async function getCurrentPrizeCycle(
+  db: SupabaseClient<Database>,
+  today: string,
+): Promise<{ startsOn: string; endsOn: string | null } | null> {
+  const { data, error } = await db
+    .from("prize_cycles")
+    .select("starts_on, ends_on")
+    .lte("starts_on", today)
+    .order("starts_on", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? { startsOn: data.starts_on, endsOn: data.ends_on } : null;
+}
+
+/** Snapshots dated within [from, to]. */
+export async function getSnapshots(
+  db: SupabaseClient<Database>,
+  range: { from: string; to: string },
+): Promise<SnapshotRow[]> {
+  const { data, error } = await db
+    .from("position_snapshots")
+    .select("snapshot_date, player_id, position")
+    .gte("snapshot_date", range.from)
+    .lte("snapshot_date", range.to);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((s) => ({
+    date: s.snapshot_date,
+    playerId: s.player_id,
+    position: s.position,
+  }));
+}
+
+/** Confirmed/conceded matches played from `fromIso` (a little wide; filtered by London date later). */
+export async function getSettledMatchesSince(
+  db: SupabaseClient<Database>,
+  fromIso: string,
+): Promise<WindowMatch[]> {
+  const { data, error } = await db
+    .from("matches")
+    .select(
+      "challenger_id, opponent_id, winner_id, challenger_frames, opponent_frames, played_at, status",
+    )
+    .in("status", ["confirmed", "conceded"])
+    .gte("played_at", fromIso)
+    .limit(5000);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((m) => ({
+    challengerId: m.challenger_id,
+    opponentId: m.opponent_id,
+    winnerId: m.winner_id,
+    challengerFrames: m.challenger_frames,
+    opponentFrames: m.opponent_frames,
+    playedAt: m.played_at,
+    status: m.status,
+  }));
 }
