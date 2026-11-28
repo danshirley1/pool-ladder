@@ -2,17 +2,32 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { logout } from "@/app/auth/logout/actions";
 import { currentUserAndPlayer } from "@/app/join/current";
+import { createUserClient } from "@/lib/supabase/server";
+import { countWaitingForMe } from "@/server/ladder/queries";
 
-async function headerState(): Promise<{ email: string | null; onLadder: boolean }> {
+type HeaderState = { email: string | null; onLadder: boolean; waiting: number };
+
+async function headerState(): Promise<HeaderState> {
   // Opt into dynamic rendering before touching env/cookies, so `next build` works without env vars.
   await connection();
   try {
     const { user, playerId } = await currentUserAndPlayer();
-    if (!user) return { email: null, onLadder: false };
-    return { email: user.email ?? "Logged in", onLadder: playerId !== null };
+    if (!user) return { email: null, onLadder: false, waiting: 0 };
+    const email = user.email ?? "Logged in";
+    if (!playerId) return { email, onLadder: false, waiting: 0 };
+    let waiting = 0;
+    try {
+      waiting = await countWaitingForMe(await createUserClient(), {
+        playerId,
+        userId: user.id,
+      });
+    } catch (e) {
+      console.error("[header] couldn't count matches waiting", e);
+    }
+    return { email, onLadder: true, waiting };
   } catch (e) {
     console.error("[header] couldn't load the signed-in user", e);
-    return { email: null, onLadder: false };
+    return { email: null, onLadder: false, waiting: 0 };
   }
 }
 
@@ -20,7 +35,7 @@ const outlineLink =
   "rounded border border-brass/60 px-2 py-1 text-brass hover:bg-felt-light focus-visible:outline-2 focus-visible:outline-brass";
 
 export async function SiteHeader() {
-  const { email, onLadder } = await headerState();
+  const { email, onLadder, waiting } = await headerState();
 
   return (
     <header className="border-b border-brass/40 bg-felt-dark text-cream">
@@ -31,9 +46,20 @@ export async function SiteHeader() {
         {email ? (
           <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm">
             {onLadder ? (
-              <Link href="/report" className={outlineLink}>
-                Report a result
-              </Link>
+              <>
+                <Link href="/matches" className={`${outlineLink} inline-flex items-center gap-1.5`}>
+                  Matches
+                  {waiting > 0 && (
+                    <span className="rounded-full bg-brass px-1.5 text-xs font-bold text-felt-dark">
+                      {waiting}
+                      <span className="sr-only"> waiting for you</span>
+                    </span>
+                  )}
+                </Link>
+                <Link href="/report" className={outlineLink}>
+                  Report a result
+                </Link>
+              </>
             ) : (
               <Link
                 href="/join"
