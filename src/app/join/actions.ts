@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { ZodError } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { ladderErrorMessage } from "@/server/ladder/errors";
+import { ALREADY_ON_LADDER, LadderError, ladderErrorMessage } from "@/server/ladder/errors";
 import { parseJoinInput } from "@/server/ladder/join";
 import { joinLadder } from "@/server/ladder/service";
 import { currentUserAndPlayer } from "./current";
@@ -30,7 +31,15 @@ export async function joinAction(_prev: JoinState, formData: FormData): Promise<
       outcome = "joined";
     }
   } catch (e) {
-    return { error: ladderErrorMessage(e) };
+    // A concurrent double submit loses the players.user_id race: they're on the ladder.
+    if (e instanceof LadderError && e.message === ALREADY_ON_LADDER) {
+      outcome = "already";
+    } else {
+      if (!(e instanceof LadderError) && !(e instanceof ZodError)) {
+        console.error("[join] joinLadder failed", e);
+      }
+      return { error: ladderErrorMessage(e) };
+    }
   }
 
   if (outcome === "login") redirect("/login?next=/join");

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FeltPage } from "@/components/felt";
 import { safeNext } from "@/lib/auth/safe-next";
 import { LoginForm } from "./login-form";
 
@@ -14,12 +15,8 @@ export default async function LoginPage({
   const linkFailed = params.error !== undefined;
 
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="mb-1 text-2xl font-bold text-green-900">Log in</h1>
-      <p className="mb-4 text-sm text-neutral-600">
-        We&apos;ll email you a link. No password needed.
-      </p>
+    <FeltPage title="Log in" intro="We'll email you a link. No password needed.">
       <LoginForm next={next} linkFailed={linkFailed} />
-    </main>
+    </FeltPage>
   );
 }

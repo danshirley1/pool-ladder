@@ -33,3 +33,35 @@ export function ladderErrorMessage(err: unknown): string {
   if (err instanceof ZodError) return err.issues[0]?.message ?? GENERIC;
   return GENERIC;
 }
+
+export const ALREADY_ON_LADDER = "You're already on the ladder";
+
+/**
+ * Turn a Supabase/Postgres error into a thrown error. Known ladder failures
+ * become LadderErrors with friendly per-code text; the raw DB message is kept
+ * only as `cause` (for logs), never as the user-facing message. Anything else
+ * stays a plain Error, which ladderErrorMessage shows as the generic message.
+ */
+export function fail(error: { message: string; code?: string } | null | undefined): void {
+  if (!error) return;
+  const known: [string, LadderErrorCode][] = [
+    ["stale_board", "stale_board"],
+    ["match_not_open", "not_open"],
+    ["match_not_found", "not_found"],
+  ];
+  for (const [marker, code] of known) {
+    if (error.message.includes(marker)) {
+      throw Object.assign(new LadderError(code, MESSAGES[code]), { cause: error });
+    }
+  }
+  throw new Error(error.message, { cause: error });
+}
+
+/** True for a Postgres unique-violation (23505), optionally on a given column/constraint. */
+export function isUniqueViolation(
+  error: { message?: string; code?: string } | null | undefined,
+  hint?: string,
+): boolean {
+  if (!error || error.code !== "23505") return false;
+  return hint ? (error.message ?? "").includes(hint) : true;
+}

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { LadderError, ladderErrorMessage, type LadderErrorCode } from "./errors";
+import {
+  fail,
+  isUniqueViolation,
+  LadderError,
+  ladderErrorMessage,
+  type LadderErrorCode,
+} from "./errors";
 
 const GENERIC = "Something went wrong, try again";
 
@@ -55,4 +61,67 @@ describe("ladderErrorMessage", () => {
     expect(err.code).toBe("not_open");
     expect(err.message).toBe("detail");
   });
+});
+
+describe("fail", () => {
+  const catchErr = (error: Parameters<typeof fail>[0]) => {
+    try {
+      fail(error);
+    } catch (e) {
+      return e;
+    }
+    return undefined;
+  };
+
+  it.each([null, undefined])("does nothing for %s", (error) => {
+    expect(catchErr(error)).toBeUndefined();
+  });
+
+  it.each([
+    ["stale_board: board changed under you", "stale_board"],
+    ['ERROR: P0001: match_not_open (match 123 is "confirmed")', "not_open"],
+    ["match_not_found for id 9f1c...", "not_found"],
+  ] as const)("maps %j to a friendly %s LadderError", (message, code) => {
+    const e = catchErr({ message });
+    expect(e).toBeInstanceOf(LadderError);
+    expect((e as LadderError).code).toBe(code);
+    const shown = ladderErrorMessage(e);
+    expect(shown).not.toContain(message);
+    expect(shown).not.toMatch(/match_not|stale_board|P0001/);
+    expect(shown).toBe(ladderErrorMessage(new LadderError(code, "")));
+  });
+
+  it("keeps the raw DB error as cause for logging", () => {
+    const raw = { message: "match_not_open", code: "P0001" };
+    expect((catchErr(raw) as Error).cause).toBe(raw);
+  });
+
+  it("turns any other DB error into a plain Error shown as the generic message", () => {
+    const raw = { message: 'duplicate key value violates unique constraint "x"', code: "23505" };
+    const e = catchErr(raw);
+    expect(e).toBeInstanceOf(Error);
+    expect(e).not.toBeInstanceOf(LadderError);
+    expect(ladderErrorMessage(e)).toBe(GENERIC);
+    expect(ladderErrorMessage(e)).not.toContain("duplicate key");
+  });
+});
+
+describe("isUniqueViolation", () => {
+  const dup = { code: "23505", message: 'duplicate key value violates "players_user_id_key"' };
+
+  it("detects 23505", () => {
+    expect(isUniqueViolation(dup)).toBe(true);
+    expect(isUniqueViolation(dup, "user_id")).toBe(true);
+  });
+
+  it("checks the hint against the message", () => {
+    expect(isUniqueViolation(dup, "position")).toBe(false);
+  });
+
+  it.each([null, undefined, { code: "23503", message: "fk" }, { message: "no code" }])(
+    "is false for %j",
+    (e) => {
+      expect(isUniqueViolation(e)).toBe(false);
+    },
+  );
 });

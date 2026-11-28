@@ -27,6 +27,12 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
     };
   }
 
+  // Without a site URL, production links would point at 127.0.0.1. Fail loudly instead.
+  if (process.env.NODE_ENV === "production" && !publicEnv().NEXT_PUBLIC_SITE_URL) {
+    console.error("[login] NEXT_PUBLIC_SITE_URL is not set; refusing to send a magic link");
+    return { status: "error", message: "Something went wrong, try again" };
+  }
+
   try {
     const callback = new URL("/auth/callback", await requestOrigin());
     const next = safeNext(formData.get("next"));
@@ -38,6 +44,8 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
       options: { emailRedirectTo: callback.toString() },
     });
     if (error) {
+      if (error.status !== 429)
+        console.error("[login] signInWithOtp failed", error.status, error.code);
       return {
         status: "error",
         message:
@@ -46,7 +54,8 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
             : "We couldn't send the link. Check the address and try again.",
       };
     }
-  } catch {
+  } catch (e) {
+    console.error("[login] sendMagicLink failed", e);
     return { status: "error", message: "Something went wrong, try again" };
   }
   return { status: "sent", email: parsed.data };

@@ -45,3 +45,29 @@ export function challengeableFor(
   }
   return result;
 }
+
+/**
+ * Who the player can report a result against: active players within
+ * maxChallengeGap places above or below them in board order (the same counting
+ * as challengeableFor), plus anyone they have an open challenge with. Excludes
+ * themselves. Ordered by position. Empty if they're not on the ladder.
+ */
+export function reportableOpponents(
+  rows: readonly BoardRow[],
+  myPlayerId: string | null | undefined,
+  maxGap: number = LADDER_RULES.maxChallengeGap,
+): BoardRow[] {
+  if (!myPlayerId) return [];
+  const ordered = [...rows].sort((a, b) => a.position - b.position);
+  const myIndex = ordered.findIndex((r) => r.playerId === myPlayerId);
+  if (myIndex === -1) return [];
+  const me = ordered[myIndex]!;
+
+  return ordered.filter((r, i) => {
+    if (r.playerId === myPlayerId) return false;
+    if (me.openChallengeWith.includes(r.playerId) || r.openChallengeWith.includes(myPlayerId)) {
+      return true;
+    }
+    return r.active && me.active && Math.abs(i - myIndex) <= maxGap;
+  });
+}

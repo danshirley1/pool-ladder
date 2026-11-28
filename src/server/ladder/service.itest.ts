@@ -136,6 +136,37 @@ describe("self-serve vs self-serve", () => {
     expect(await names()).toEqual(["Ann", "Ben"]);
   });
 
+  it("rejects a second report while the pair's result is pending or disputed", async () => {
+    const amy = await selfPlayer("Amy");
+    const bob = await selfPlayer("Bob");
+    const waiting = "A result for these two players is already waiting to be confirmed";
+
+    const first = await reportResult(db, bob, result(bob.playerId, amy.playerId, bob.playerId));
+    expect(first.status).toBe("pending");
+
+    // Same reporter resubmits, and the opponent reports the other way round.
+    await expect(
+      reportResult(db, bob, result(bob.playerId, amy.playerId, bob.playerId)),
+    ).rejects.toMatchObject({ code: "invalid", message: waiting });
+    await expect(
+      reportResult(db, amy, result(amy.playerId, bob.playerId, amy.playerId)),
+    ).rejects.toMatchObject({ code: "invalid", message: waiting });
+
+    await disputeResult(db, amy, first.matchId);
+    await expect(
+      reportResult(db, staff, result(amy.playerId, bob.playerId, amy.playerId)),
+    ).rejects.toMatchObject({ code: "invalid", message: waiting });
+
+    // Once settled, a new result for the pair is allowed.
+    await voidResult(db, staff, first.matchId);
+    await expect(
+      reportResult(db, bob, result(bob.playerId, amy.playerId, bob.playerId)),
+    ).resolves.toMatchObject({ status: "pending" });
+
+    const { data: matches } = await db.from("matches").select("status");
+    expect(matches!.map((m) => m.status).sort()).toEqual(["pending", "void"]);
+  });
+
   it("players can't report other people's matches", async () => {
     const ann = await selfPlayer("Ann");
     const ben = await selfPlayer("Ben");

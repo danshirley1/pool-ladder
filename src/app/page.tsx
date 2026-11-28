@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 const NOTICES: Record<string, string> = {
   joined: "You're on the ladder",
   already_on_ladder: "You're already on the ladder",
+  result_reported: "Result sent. Your opponent has 7 days to confirm it.",
 };
 
 export default async function BoardPage({

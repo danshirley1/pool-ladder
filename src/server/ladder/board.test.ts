@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { challengeableFor, type BoardRow } from "./board";
+import { challengeableFor, reportableOpponents, type BoardRow } from "./board";
 
 const row = (id: string, position: number, extra: Partial<BoardRow> = {}): BoardRow => ({
   playerId: id,
@@ -73,5 +73,57 @@ describe("challengeableFor", () => {
 
   it("respects a custom gap", () => {
     expect(ids(challengeableFor(rows, "p5", 1))).toEqual(["p4"]);
+  });
+});
+
+describe("reportableOpponents", () => {
+  const ids = (rows: BoardRow[]) => rows.map((r) => r.playerId);
+  const rows = ladder(10);
+
+  it("includes up to 3 places above and below, ordered by position", () => {
+    expect(ids(reportableOpponents(rows, "p5"))).toEqual(["p2", "p3", "p4", "p6", "p7", "p8"]);
+  });
+
+  it("clips at the top and bottom", () => {
+    expect(ids(reportableOpponents(rows, "p1"))).toEqual(["p2", "p3", "p4"]);
+    expect(ids(reportableOpponents(rows, "p10"))).toEqual(["p7", "p8", "p9"]);
+  });
+
+  it("counts places in board order when positions have gaps", () => {
+    const gappy = [row("a", 1), row("b", 4), row("c", 7), row("d", 20), row("e", 21), row("f", 40)];
+    expect(ids(reportableOpponents(gappy, "a"))).toEqual(["b", "c", "d"]);
+  });
+
+  it("skips inactive players but they still count as places", () => {
+    const withInactive = ladder(8).map((r) => (r.playerId === "p4" ? { ...r, active: false } : r));
+    expect(ids(reportableOpponents(withInactive, "p5"))).toEqual(["p2", "p3", "p6", "p7", "p8"]);
+  });
+
+  it("adds someone outside the window I have an open challenge with (either direction)", () => {
+    const withOpen = rows.map((r) =>
+      r.playerId === "p1"
+        ? { ...r, openChallengeWith: ["p9"] }
+        : r.playerId === "p9"
+          ? { ...r, openChallengeWith: ["p1"] }
+          : r,
+    );
+    expect(ids(reportableOpponents(withOpen, "p9"))).toEqual(["p1", "p6", "p7", "p8", "p10"]);
+    const oneSided = rows.map((r) =>
+      r.playerId === "p1" ? { ...r, openChallengeWith: ["p9"] } : r,
+    );
+    expect(ids(reportableOpponents(oneSided, "p9"))).toContain("p1");
+  });
+
+  it("never includes me", () => {
+    expect(ids(reportableOpponents(rows, "p5"))).not.toContain("p5");
+  });
+
+  it.each([null, undefined, "", "nobody"])("is empty for %j (not on the ladder)", (id) => {
+    expect(reportableOpponents(rows, id)).toEqual([]);
+  });
+
+  it("is empty for an inactive player with no open challenges", () => {
+    const inactiveMe = rows.map((r) => (r.playerId === "p5" ? { ...r, active: false } : r));
+    expect(reportableOpponents(inactiveMe, "p5")).toEqual([]);
   });
 });

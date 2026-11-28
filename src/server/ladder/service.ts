@@ -1,12 +1,13 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { z } from "zod";
 import { applyResult, canChallenge, type Board, type Move } from "@/lib/ladder/ladder";
 import { LADDER_RULES } from "@/lib/ladder/rules";
 import type { Database } from "@/lib/supabase/database.types";
-import { LadderError } from "./errors";
+import { ALREADY_ON_LADDER, fail, isUniqueViolation, LadderError } from "./errors";
+import { reportResultInput, type ReportResultInput } from "./report";
 
 export { LadderError } from "./errors";
+export { reportResultInput, type ReportResultInput } from "./report";
 
 type Admin = SupabaseClient<Database>;
 type MatchRow = Database["public"]["Tables"]["matches"]["Row"];
@@ -17,14 +18,6 @@ export type Actor =
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY_MS);
-
-function fail(error: { message: string } | null): void {
-  if (!error) return;
-  if (error.message.includes("stale_board")) throw new LadderError("stale_board", error.message);
-  if (error.message.includes("match_not_open")) throw new LadderError("not_open", error.message);
-  if (error.message.includes("match_not_found")) throw new LadderError("not_found", error.message);
-  throw new Error(error.message);
-}
 
 export async function getBoard(db: Admin): Promise<Board> {
   const { data, error } = await db.from("players").select("id").order("position");
@@ -55,6 +48,8 @@ export async function joinLadder(
     p_kind: input.kind,
     p_user_id: input.kind === "self" ? input.userId : undefined,
   });
+  // A concurrent second join hits players.user_id unique.
+  if (isUniqueViolation(error, "user_id")) throw new LadderError("invalid", ALREADY_ON_LADDER);
   fail(error);
   return data as string;
 }
@@ -85,31 +80,6 @@ async function resolve(
   }
   throw new LadderError("stale_board", "Ladder kept changing; try again");
 }
-
-export const reportResultInput = z
-  .object({
-    playerAId: z.uuid(),
-    playerBId: z.uuid(),
-    winnerId: z.uuid(),
-    playerAFrames: z.int().min(0).max(99),
-    playerBFrames: z.int().min(0).max(99),
-    rules: z.enum(["epa", "international"]),
-    playedAt: z.coerce.date(),
-  })
-  .refine((v) => v.playerAId !== v.playerBId, "Pick two different players")
-  .refine(
-    (v) => v.winnerId === v.playerAId || v.winnerId === v.playerBId,
-    "Winner must be one of the players",
-  )
-  .refine(
-    (v) =>
-      v.winnerId === v.playerAId
-        ? v.playerAFrames > v.playerBFrames
-        : v.playerBFrames > v.playerAFrames,
-    "Winner must have more frames",
-  );
-
-export type ReportResultInput = z.infer<typeof reportResultInput>;
 
 /**
  * Report a played match. Staff results apply immediately. A self-serve
@@ -153,6 +123,24 @@ export async function reportResult(
     throw new LadderError(
       "too_far_apart",
       `Players must be within ${LADDER_RULES.maxChallengeGap} places of each other`,
+    );
+  }
+
+  // One unresolved result per pair: a resubmit or second report would
+  // otherwise create two pending matches that could both be confirmed.
+  const { data: waiting, error: waitingErr } = await db
+    .from("matches")
+    .select("id")
+    .in("status", ["pending", "disputed"])
+    .or(
+      `and(challenger_id.eq.${challengerId},opponent_id.eq.${opponentId}),and(challenger_id.eq.${opponentId},opponent_id.eq.${challengerId})`,
+    )
+    .limit(1);
+  fail(waitingErr);
+  if (waiting && waiting.length > 0) {
+    throw new LadderError(
+      "invalid",
+      "A result for these two players is already waiting to be confirmed",
     );
   }
 

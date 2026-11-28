@@ -10,45 +10,47 @@ async function headerState(): Promise<{ email: string | null; onLadder: boolean 
     const { user, playerId } = await currentUserAndPlayer();
     if (!user) return { email: null, onLadder: false };
     return { email: user.email ?? "Logged in", onLadder: playerId !== null };
-  } catch {
+  } catch (e) {
+    console.error("[header] couldn't load the signed-in user", e);
     return { email: null, onLadder: false };
   }
 }
+
+const outlineLink =
+  "rounded border border-brass/60 px-2 py-1 text-brass hover:bg-felt-light focus-visible:outline-2 focus-visible:outline-brass";
 
 export async function SiteHeader() {
   const { email, onLadder } = await headerState();
 
   return (
-    <header className="bg-green-900 text-amber-300">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="font-bold tracking-tight hover:text-amber-200">
+    <header className="border-b border-brass/40 bg-felt-dark text-cream">
+      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        <Link href="/" className="font-bold tracking-tight text-brass hover:text-cream">
           Hove Park Tavern Ladder
         </Link>
         {email ? (
-          <div className="flex items-center gap-3 text-sm">
-            {!onLadder && (
+          <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm">
+            {onLadder ? (
+              <Link href="/report" className={outlineLink}>
+                Report a result
+              </Link>
+            ) : (
               <Link
                 href="/join"
-                className="rounded bg-amber-300 px-2 py-1 font-semibold text-green-900 hover:bg-amber-200"
+                className="rounded bg-brass px-2 py-1 font-semibold text-felt-dark hover:bg-brass-dark"
               >
                 Join the ladder
               </Link>
             )}
-            <span className="hidden text-amber-100/80 sm:inline">{email}</span>
+            <span className="hidden text-cream/70 sm:inline">{email}</span>
             <form action={logout}>
-              <button
-                type="submit"
-                className="rounded border border-amber-300/60 px-2 py-1 hover:bg-green-800"
-              >
+              <button type="submit" className={outlineLink}>
                 Log out
               </button>
             </form>
-          </div>
+          </nav>
         ) : (
-          <Link
-            href="/login"
-            className="rounded border border-amber-300/60 px-2 py-1 text-sm hover:bg-green-800"
-          >
+          <Link href="/login" className={`${outlineLink} text-sm`}>
             Log in
           </Link>
         )}
