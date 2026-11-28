@@ -1,7 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { notifyEnv, publicEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/server";
 import { concedeExpired } from "@/server/ladder/service";
+import { sendDue } from "@/server/notify/sender";
+import { selectTransport } from "@/server/notify/transports";
 
 export const dynamic = "force-dynamic";
 
@@ -19,5 +22,9 @@ export async function GET(request: NextRequest) {
   if (!authorised(request)) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   const db = createAdminClient();
   const conceded = await concedeExpired(db);
-  return NextResponse.json({ conceded });
+  // After conceding, so result_auto_conceded rows queued just now go out this run.
+  const notifications = await sendDue(db, new Date(), selectTransport(notifyEnv()), {
+    siteUrl: publicEnv().NEXT_PUBLIC_SITE_URL,
+  });
+  return NextResponse.json({ conceded, notifications });
 }

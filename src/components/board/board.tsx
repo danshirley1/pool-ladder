@@ -32,14 +32,6 @@ const columns = helper.columns([
               staff-managed
             </span>
           )}
-          {r.challengeable && (
-            <span
-              className="rounded border border-brass/60 px-1.5 py-0.5 text-xs text-brass"
-              title="You can challenge this player"
-            >
-              can challenge
-            </span>
-          )}
         </span>
       );
     },
