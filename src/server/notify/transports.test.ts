@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   consoleTransport,
   DEFAULT_FROM,
+  maskEmail,
+  PermanentSendError,
   RESEND_URL,
   resendTransport,
   selectTransport,
@@ -59,11 +61,40 @@ describe("resendTransport", () => {
     });
   });
 
-  it("throws on a non-2xx response, including the status", async () => {
-    const fetchImpl = vi.fn(async () => new Response('{"message":"bad from"}', { status: 422 }));
-    await expect(
-      resendTransport({ apiKey: "re_test", from: "x", fetchImpl }).send(email),
-    ).rejects.toThrow(/Resend 422/);
+  it("sends the Idempotency-Key header when given", async () => {
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    await resendTransport({ apiKey: "re_test", from: "x", fetchImpl }).send(email, {
+      idempotencyKey: "notification-n1",
+    });
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.headers).toMatchObject({ "idempotency-key": "notification-n1" });
+  });
+
+  it("treats 4xx (except 429) as permanent and 5xx/429 as retryable", async () => {
+    const send = (status: number) =>
+      resendTransport({
+        apiKey: "re_secret_key",
+        from: "x",
+        fetchImpl: vi.fn(async () => new Response('{"message":"nope"}', { status })),
+      }).send(email);
+    await expect(send(422)).rejects.toBeInstanceOf(PermanentSendError);
+    await expect(send(403)).rejects.toBeInstanceOf(PermanentSendError);
+    const tooMany = await send(429).catch((e) => e);
+    expect(tooMany).not.toBeInstanceOf(PermanentSendError);
+    expect(tooMany.message).toMatch(/Resend 429/);
+    const server = await send(503).catch((e) => e);
+    expect(server).not.toBeInstanceOf(PermanentSendError);
+  });
+
+  it("never puts the API key in the error message (which becomes last_error)", async () => {
+    const err = await resendTransport({
+      apiKey: "re_secret_key",
+      from: "x",
+      fetchImpl: vi.fn(async () => new Response('{"message":"bad"}', { status: 500 })),
+    })
+      .send(email)
+      .catch((e) => e);
+    expect(err.message).not.toContain("re_secret_key");
   });
 
   it("throws when fetch itself fails", async () => {
@@ -80,8 +111,17 @@ describe("consoleTransport", () => {
   it("logs to, subject and body", async () => {
     const log = vi.fn();
     await consoleTransport(log).send(email);
-    expect(log.mock.calls[0]![0]).toContain("to=amy@example.test");
+    expect(log.mock.calls[0]![0]).toContain("to=a***@example.test");
+    expect(log.mock.calls[0]![0]).not.toContain("amy@");
     expect(log.mock.calls[0]![0]).toContain('subject="Hi"');
     expect(log.mock.calls[0]![0]).toContain("Body");
+  });
+});
+
+describe("maskEmail", () => {
+  it("keeps the first letter and the domain", () => {
+    expect(maskEmail("amy@example.test")).toBe("a***@example.test");
+    expect(maskEmail("@nope")).toBe("***");
+    expect(maskEmail("nope")).toBe("***");
   });
 });

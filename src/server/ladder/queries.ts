@@ -4,6 +4,7 @@ import type { BoardRow } from "./board";
 import { z } from "zod";
 import type { ChallengeRaw } from "./challenges-view";
 import type { MatchRaw } from "./matches";
+import { fetchAllPages } from "./paginate";
 import type { SnapshotRow, WindowMatch } from "./prizes";
 import type { QueueRaw } from "./queue";
 import type { ResultCursor, ResultRaw, ResultStatus } from "./results";
@@ -290,39 +291,49 @@ export async function getCurrentPrizeCycle(
   return data ? { startsOn: data.starts_on, endsOn: data.ends_on } : null;
 }
 
-/** Snapshots dated within [from, to]. */
+/** Snapshots dated within [from, to]. Paged: can exceed PostgREST's 1000-row cap. */
 export async function getSnapshots(
   db: SupabaseClient<Database>,
   range: { from: string; to: string },
 ): Promise<SnapshotRow[]> {
-  const { data, error } = await db
-    .from("position_snapshots")
-    .select("snapshot_date, player_id, position")
-    .gte("snapshot_date", range.from)
-    .lte("snapshot_date", range.to);
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((s) => ({
+  const rows = await fetchAllPages((from, to) =>
+    db
+      .from("position_snapshots")
+      .select("snapshot_date, player_id, position")
+      .gte("snapshot_date", range.from)
+      .lte("snapshot_date", range.to)
+      .order("snapshot_date", { ascending: true })
+      .order("player_id", { ascending: true })
+      .range(from, to),
+  );
+  return rows.map((s) => ({
     date: s.snapshot_date,
     playerId: s.player_id,
     position: s.position,
   }));
 }
 
-/** Confirmed/conceded matches played from `fromIso` (a little wide; filtered by London date later). */
+/**
+ * Confirmed/conceded matches played from `fromIso` (a little wide; filtered by
+ * London date later). Paged: can exceed PostgREST's 1000-row cap.
+ */
 export async function getSettledMatchesSince(
   db: SupabaseClient<Database>,
   fromIso: string,
 ): Promise<WindowMatch[]> {
-  const { data, error } = await db
-    .from("matches")
-    .select(
-      "challenger_id, opponent_id, winner_id, challenger_frames, opponent_frames, played_at, status",
-    )
-    .in("status", ["confirmed", "conceded"])
-    .gte("played_at", fromIso)
-    .limit(5000);
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((m) => ({
+  const rows = await fetchAllPages((from, to) =>
+    db
+      .from("matches")
+      .select(
+        "id, challenger_id, opponent_id, winner_id, challenger_frames, opponent_frames, played_at, status",
+      )
+      .in("status", ["confirmed", "conceded"])
+      .gte("played_at", fromIso)
+      .order("played_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  return rows.map((m) => ({
     challengerId: m.challenger_id,
     opponentId: m.opponent_id,
     winnerId: m.winner_id,

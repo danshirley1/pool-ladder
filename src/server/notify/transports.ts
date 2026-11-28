@@ -2,17 +2,37 @@
 
 export type OutgoingEmail = { to: string; subject: string; text: string; html: string };
 
+export type SendOptions = {
+  /** Sent as Resend's Idempotency-Key so a retried send isn't delivered twice. */
+  idempotencyKey?: string;
+};
+
+/** Thrown for failures that retrying won't fix (e.g. Resend 4xx other than 429). */
+export class PermanentSendError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PermanentSendError";
+  }
+}
+
 export type Transport = {
   name: "console" | "resend";
-  /** Resolves on success; throws on failure. */
-  send(email: OutgoingEmail): Promise<void>;
+  /** Resolves on success; throws on failure (PermanentSendError if retrying won't help). */
+  send(email: OutgoingEmail, options?: SendOptions): Promise<void>;
 };
+
+/** "a***@example.com": enough to tell recipients apart in dev logs. */
+export function maskEmail(email: string): string {
+  const at = email.indexOf("@");
+  if (at < 1) return "***";
+  return `${email[0]}***${email.slice(at)}`;
+}
 
 export function consoleTransport(log: (msg: string) => void = console.log): Transport {
   return {
     name: "console",
     async send(e) {
-      log(`[notify:console] to=${e.to} subject=${JSON.stringify(e.subject)}\n${e.text}`);
+      log(`[notify:console] to=${maskEmail(e.to)} subject=${JSON.stringify(e.subject)}\n${e.text}`);
     },
   };
 }
@@ -31,20 +51,32 @@ export function resendTransport({
 }): Transport {
   return {
     name: "resend",
-    async send(e) {
+    async send(e, options) {
+      const headers: Record<string, string> = {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      };
+      if (options?.idempotencyKey) headers["idempotency-key"] = options.idempotencyKey;
       const res = await fetchImpl(RESEND_URL, {
         method: "POST",
-        headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+        headers,
         body: JSON.stringify({ from, to: [e.to], subject: e.subject, text: e.text, html: e.html }),
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {
+        // Body is Resend's error JSON; never includes our key. Truncated for last_error.
         const body = (await res.text().catch(() => "")).slice(0, 300);
-        throw new Error(`Resend ${res.status}: ${body}`);
+        const message = `Resend ${res.status}: ${body}`;
+        if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+          throw new PermanentSendError(message);
+        }
+        throw new Error(message);
       }
     },
   };
 }
+
+let warnedDefaultFrom = false;
 
 /** Resend when RESEND_API_KEY is set (from NOTIFY_FROM, or Resend's test sender); else console. */
 export function selectTransport(
@@ -52,6 +84,12 @@ export function selectTransport(
   fetchImpl?: typeof fetch,
 ): Transport {
   if (env.RESEND_API_KEY) {
+    if (!env.NOTIFY_FROM && !warnedDefaultFrom) {
+      warnedDefaultFrom = true;
+      console.warn(
+        "[notify] NOTIFY_FROM is not set; using Resend's test sender, which only delivers to the account owner",
+      );
+    }
     return resendTransport({
       apiKey: env.RESEND_API_KEY,
       from: env.NOTIFY_FROM || DEFAULT_FROM,
