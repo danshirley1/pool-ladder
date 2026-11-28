@@ -1,7 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { BoardRow } from "./board";
+import { z } from "zod";
 import type { MatchRaw } from "./matches";
+import type { ResultCursor, ResultRaw, ResultStatus } from "./results";
+
+/** Ids are interpolated into PostgREST filters; refuse anything that isn't a uuid. */
+const assertUuid = (id: string, what: string) => {
+  if (!z.uuid().safeParse(id).success) throw new Error(`Invalid ${what}`);
+};
 
 /** Current ladder, ordered by position, with each player's open challenges. Read-only. */
 export async function getBoardRows(db: SupabaseClient<Database>): Promise<BoardRow[]> {
@@ -42,6 +49,7 @@ export async function getMyMatches(
   playerId: string,
   limit = 50,
 ): Promise<MatchRaw[]> {
+  assertUuid(playerId, "player id");
   const { data: matches, error } = await db
     .from("matches")
     .select(
@@ -83,6 +91,8 @@ export async function countWaitingForMe(
   db: SupabaseClient<Database>,
   me: { playerId: string; userId: string },
 ): Promise<number> {
+  assertUuid(me.playerId, "player id");
+  assertUuid(me.userId, "user id");
   const { count, error } = await db
     .from("matches")
     .select("id", { count: "exact", head: true })
@@ -92,4 +102,79 @@ export async function countWaitingForMe(
     .or(`challenger_id.eq.${me.playerId},opponent_id.eq.${me.playerId}`);
   if (error) throw new Error(error.message);
   return count ?? 0;
+}
+
+/**
+ * Public results, newest first by (played_at, id), display columns only (no
+ * user ids). Returns up to `limit` rows and the cursor for the next (older) page.
+ */
+export async function getResults(
+  db: SupabaseClient<Database>,
+  {
+    statuses,
+    before,
+    limit = 50,
+  }: { statuses: ResultStatus[]; before: ResultCursor | null; limit?: number },
+): Promise<{ rows: ResultRaw[]; next: ResultCursor | null }> {
+  let q = db
+    .from("matches")
+    .select(
+      "id, status, played_at, rules, winner_id, challenger_id, opponent_id, challenger_frames, opponent_frames",
+    )
+    .in("status", statuses)
+    .order("played_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit + 1);
+  if (before) {
+    assertUuid(before.id, "cursor");
+    const at = new Date(before.playedAt).toISOString();
+    q = q.or(`played_at.lt.${at},and(played_at.eq.${at},id.lt.${before.id})`);
+  }
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  const page = (data ?? []).slice(0, limit);
+  if (page.length === 0) return { rows: [], next: null };
+
+  const playerIds = [...new Set(page.flatMap((m) => [m.challenger_id, m.opponent_id]))];
+  const [players, events] = await Promise.all([
+    db.from("players").select("id, display_name").in("id", playerIds),
+    db
+      .from("ladder_events")
+      .select("match_id, player_id, from_position, to_position")
+      .eq("reason", "match")
+      .in(
+        "match_id",
+        page.map((m) => m.id),
+      ),
+  ]);
+  if (players.error) throw new Error(players.error.message);
+  if (events.error) throw new Error(events.error.message);
+
+  const name = new Map((players.data ?? []).map((p) => [p.id, p.display_name]));
+  const move = new Map(
+    (events.data ?? []).map((e) => [
+      `${e.match_id}:${e.player_id}`,
+      { from: e.from_position, to: e.to_position },
+    ]),
+  );
+
+  const rows: ResultRaw[] = page.map((m) => ({
+    id: m.id,
+    status: m.status,
+    playedAt: m.played_at,
+    rules: m.rules,
+    winnerId: m.winner_id,
+    challengerId: m.challenger_id,
+    opponentId: m.opponent_id,
+    challengerFrames: m.challenger_frames,
+    opponentFrames: m.opponent_frames,
+    challengerName: name.get(m.challenger_id) ?? "Unknown player",
+    opponentName: name.get(m.opponent_id) ?? "Unknown player",
+    winnerMove: move.get(`${m.id}:${m.winner_id}`) ?? null,
+  }));
+  const last = page[page.length - 1]!;
+  return {
+    rows,
+    next: (data ?? []).length > limit ? { playedAt: last.played_at, id: last.id } : null,
+  };
 }

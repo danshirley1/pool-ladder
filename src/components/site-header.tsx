@@ -40,9 +40,17 @@ export async function SiteHeader() {
   return (
     <header className="border-b border-brass/40 bg-felt-dark text-cream">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <Link href="/" className="font-bold tracking-tight text-brass hover:text-cream">
-          Hove Park Tavern Ladder
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link href="/" className="font-bold tracking-tight text-brass hover:text-cream">
+            Hove Park Tavern Ladder
+          </Link>
+          <Link
+            href="/results"
+            className="text-sm text-cream/80 underline-offset-4 hover:text-brass hover:underline"
+          >
+            Results
+          </Link>
+        </div>
         {email ? (
           <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm">
             {onLadder ? (
