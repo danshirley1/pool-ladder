@@ -1,4 +1,7 @@
-import { createUserClient } from "@/lib/supabase/server";
+import { Board } from "@/components/board/board";
+import { loadBoard } from "@/components/board/load-board";
+import type { BoardResponse } from "@/components/board/view-model";
+import { ladderErrorMessage } from "@/server/ladder/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -16,36 +19,35 @@ export default async function BoardPage({
   const noticeKey = Array.isArray(rawNotice) ? rawNotice[0] : rawNotice;
   const notice = noticeKey && Object.hasOwn(NOTICES, noticeKey) ? NOTICES[noticeKey] : null;
 
-  const supabase = await createUserClient();
-  const { data: players, error } = await supabase
-    .from("players")
-    .select("id, display_name, position")
-    .eq("active", true)
-    .order("position");
+  let initial: BoardResponse | null = null;
+  let loadError: string | null = null;
+  try {
+    initial = await loadBoard();
+  } catch (e) {
+    loadError = ladderErrorMessage(e);
+  }
+  const loadedAt = Date.now();
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      {notice && (
-        <p
-          role="status"
-          className="mb-4 rounded-md border border-amber-400/60 bg-amber-50 px-3 py-2 text-sm font-medium text-green-900"
-        >
-          {notice}
-        </p>
-      )}
-      <h1 className="mb-4 text-2xl font-bold">Hove Park Tavern ladder</h1>
-      {error ? (
-        <p className="text-red-600">Could not load the board: {error.message}</p>
-      ) : (
-        <ol className="space-y-1">
-          {players?.map((p) => (
-            <li key={p.id} className="flex gap-3">
-              <span className="w-6 text-right tabular-nums">{p.position}</span>
-              <span>{p.display_name}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </main>
+    <div className="felt min-h-screen bg-felt text-cream">
+      <main className="mx-auto max-w-xl px-4 py-6">
+        {notice && (
+          <p
+            role="status"
+            className="mb-4 rounded-md border border-brass/60 bg-brass/15 px-3 py-2 text-sm font-medium text-cream"
+          >
+            {notice}
+          </p>
+        )}
+        <h1 className="mb-4 text-2xl font-bold text-brass">Hove Park Tavern ladder</h1>
+        {initial ? (
+          <Board initial={initial} loadedAt={loadedAt} />
+        ) : (
+          <p role="alert" className="text-amber-300">
+            Could not load the board: {loadError}
+          </p>
+        )}
+      </main>
+    </div>
   );
 }

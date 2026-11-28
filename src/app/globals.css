@@ -5,6 +5,26 @@
   --foreground: #171717;
 }
 
+/* "Championship Felt" palette: bg-felt, text-cream, border-brass, etc. */
+@theme {
+  --color-felt: #0f4a33;
+  --color-felt-dark: #0a3324;
+  --color-felt-light: #16613f;
+  --color-cream: #f6efdc;
+  --color-brass: #d4a93c;
+  --color-brass-dark: #a8822a;
+}
+
+/* Subtle cloth texture for felt surfaces. */
+.felt {
+  background-image: radial-gradient(
+    ellipse at top,
+    var(--color-felt-light) 0%,
+    var(--color-felt) 55%,
+    var(--color-felt-dark) 100%
+  );
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
