@@ -2,7 +2,9 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
+import { redirectOrigin } from "@/lib/auth/redirect-origin";
 import { safeNext } from "@/lib/auth/safe-next";
+import { publicEnv } from "@/lib/env";
 import { createUserClient } from "@/lib/supabase/server";
 
 export type LoginState =
@@ -10,15 +12,10 @@ export type LoginState =
 
 const emailSchema = z.email("Enter a valid email address");
 
+/** See redirectOrigin: site URL, else a local Host header, else 127.0.0.1:3000. Never Origin/X-Forwarded-Host. */
 async function requestOrigin(): Promise<string> {
   const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "127.0.0.1:3000";
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  return `${proto}://${host}`;
+  return redirectOrigin({ siteUrl: publicEnv().NEXT_PUBLIC_SITE_URL, host: h.get("host") });
 }
 
 export async function sendMagicLink(_prev: LoginState, formData: FormData): Promise<LoginState> {
@@ -30,11 +27,11 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
     };
   }
 
-  const callback = new URL("/auth/callback", await requestOrigin());
-  const next = safeNext(formData.get("next"));
-  if (next) callback.searchParams.set("next", next);
-
   try {
+    const callback = new URL("/auth/callback", await requestOrigin());
+    const next = safeNext(formData.get("next"));
+    if (next) callback.searchParams.set("next", next);
+
     const supabase = await createUserClient();
     const { error } = await supabase.auth.signInWithOtp({
       email: parsed.data,

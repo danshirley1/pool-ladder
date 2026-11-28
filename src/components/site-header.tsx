@@ -1,24 +1,22 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { logout } from "@/app/auth/logout/actions";
-import { createUserClient } from "@/lib/supabase/server";
+import { currentUserAndPlayer } from "@/app/join/current";
 
-async function currentEmail(): Promise<string | null> {
+async function headerState(): Promise<{ email: string | null; onLadder: boolean }> {
   // Opt into dynamic rendering before touching env/cookies, so `next build` works without env vars.
   await connection();
   try {
-    const supabase = await createUserClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    return user?.email ?? null;
+    const { user, playerId } = await currentUserAndPlayer();
+    if (!user) return { email: null, onLadder: false };
+    return { email: user.email ?? "Logged in", onLadder: playerId !== null };
   } catch {
-    return null;
+    return { email: null, onLadder: false };
   }
 }
 
 export async function SiteHeader() {
-  const email = await currentEmail();
+  const { email, onLadder } = await headerState();
 
   return (
     <header className="bg-green-900 text-amber-300">
@@ -28,6 +26,14 @@ export async function SiteHeader() {
         </Link>
         {email ? (
           <div className="flex items-center gap-3 text-sm">
+            {!onLadder && (
+              <Link
+                href="/join"
+                className="rounded bg-amber-300 px-2 py-1 font-semibold text-green-900 hover:bg-amber-200"
+              >
+                Join the ladder
+              </Link>
+            )}
             <span className="hidden text-amber-100/80 sm:inline">{email}</span>
             <form action={logout}>
               <button
