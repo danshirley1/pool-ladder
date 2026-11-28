@@ -56,3 +56,5 @@ Local services:
 ## CI
 
 `.github/workflows/ci.yml` runs lint, typecheck, tests, format check and build, and separately applies all migrations to a fresh database.
+
+_Agent loop smoke test: Claude Code ⇄ Grok Bot handoff verified 2026-11-28._
