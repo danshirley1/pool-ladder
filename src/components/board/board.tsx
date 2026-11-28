@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
 import { useMemo } from "react";
+import { ChallengeCell } from "./challenge-cell";
 import { toBoardView, type BoardResponse, type BoardViewRow } from "./view-model";
 
 const POLL_MS = 15_000;
@@ -42,6 +43,11 @@ const columns = helper.columns([
         </span>
       );
     },
+  }),
+  helper.display({
+    id: "challenge",
+    header: () => <span className="sr-only">Challenge</span>,
+    cell: (info) => <ChallengeCell r={info.row.original} />,
   }),
   helper.accessor("lastPlayed", {
     header: "Last played",
@@ -131,7 +137,7 @@ export function Board({ initial, loadedAt }: { initial: BoardResponse; loadedAt:
           })}
           {data.length === 0 && (
             <tr>
-              <td colSpan={3} className="px-2 py-6 text-center text-cream/70">
+              <td colSpan={4} className="px-2 py-6 text-center text-cream/70">
                 Nobody on the ladder yet.
               </td>
             </tr>

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { BoardRow } from "./board";
 import { z } from "zod";
+import type { ChallengeRaw } from "./challenges-view";
 import type { MatchRaw } from "./matches";
 import type { QueueRaw } from "./queue";
 import type { ResultCursor, ResultRaw, ResultStatus } from "./results";
@@ -218,4 +219,56 @@ export async function getStaffQueue(
     challengerName: name.get(m.challenger_id) ?? "Unknown player",
     opponentName: name.get(m.opponent_id) ?? "Unknown player",
   }));
+}
+
+/** Challenges involving a player (newest first), with both names. */
+export async function getMyChallenges(
+  db: SupabaseClient<Database>,
+  playerId: string,
+  limit = 60,
+): Promise<ChallengeRaw[]> {
+  assertUuid(playerId, "player id");
+  const { data, error } = await db
+    .from("challenges")
+    .select("id, challenger_id, opponent_id, status, issued_at, play_by, closed_at")
+    .or(`challenger_id.eq.${playerId},opponent_id.eq.${playerId}`)
+    .order("issued_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  if (!data?.length) return [];
+
+  const ids = [...new Set(data.flatMap((c) => [c.challenger_id, c.opponent_id]))];
+  const { data: players, error: pErr } = await db
+    .from("players")
+    .select("id, display_name")
+    .in("id", ids);
+  if (pErr) throw new Error(pErr.message);
+  const name = new Map((players ?? []).map((p) => [p.id, p.display_name]));
+
+  return data.map((c) => ({
+    id: c.id,
+    challengerId: c.challenger_id,
+    opponentId: c.opponent_id,
+    challengerName: name.get(c.challenger_id) ?? "Unknown player",
+    opponentName: name.get(c.opponent_id) ?? "Unknown player",
+    status: c.status,
+    issuedAt: c.issued_at,
+    playBy: c.play_by,
+    closedAt: c.closed_at,
+  }));
+}
+
+/** Open challenges where this player is the one challenged. */
+export async function countOpenChallengesAgainst(
+  db: SupabaseClient<Database>,
+  playerId: string,
+): Promise<number> {
+  assertUuid(playerId, "player id");
+  const { count, error } = await db
+    .from("challenges")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "open")
+    .eq("opponent_id", playerId);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
 }

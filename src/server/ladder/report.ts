@@ -126,3 +126,13 @@ export function inactiveReportError(
   }
   return null;
 }
+
+/** `/report?opponent=<id>`: keep it only if it's one of the offered opponents. */
+export function preselectOpponent(
+  raw: string | string[] | undefined | null,
+  opponents: readonly { playerId: string }[],
+): string | null {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  if (!v) return null;
+  return opponents.some((o) => o.playerId === v) ? v : null;
+}

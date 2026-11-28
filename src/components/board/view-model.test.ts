@@ -80,3 +80,29 @@ describe("toBoardView", () => {
     expect(view[1]).toMatchObject({ playerId: "c", lastPlayed: "—", managed: true });
   });
 });
+
+describe("toBoardView challengeOpen", () => {
+  const row = (id: string, position: number, open: string[] = []): BoardRow => ({
+    playerId: id,
+    displayName: id,
+    position,
+    managed: false,
+    active: true,
+    lastPlayedAt: null,
+    openChallengeWith: open,
+  });
+
+  it("flags players I have an open challenge with, either direction", () => {
+    const rows = [row("a", 1, ["me"]), row("b", 2), row("c", 3), row("me", 4, ["c"])];
+    const view = toBoardView({ rows, challengeable: ["b"], me: "me" }, NOW);
+    const open = Object.fromEntries(view.map((r) => [r.playerId, r.challengeOpen]));
+    expect(open).toEqual({ a: true, b: false, c: true, me: false });
+  });
+
+  it("flags nothing when logged out", () => {
+    const rows = [row("a", 1, ["b"]), row("b", 2, ["a"])];
+    expect(
+      toBoardView({ rows, challengeable: [], me: null }, NOW).some((r) => r.challengeOpen),
+    ).toBe(false);
+  });
+});

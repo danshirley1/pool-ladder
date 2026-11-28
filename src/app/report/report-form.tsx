@@ -9,9 +9,11 @@ const initial: ReportState = { error: null };
 export function ReportForm({
   opponents,
   today,
+  defaultOpponent = null,
 }: {
   opponents: { playerId: string; displayName: string; position: number }[];
   today: string;
+  defaultOpponent?: string | null;
 }) {
   const [state, action, pending] = useActionState(reportAction, initial);
   const v = state.values ?? {};
@@ -19,7 +21,12 @@ export function ReportForm({
   return (
     // key: remount with the echoed values after an error so nothing typed is lost.
     <form key={JSON.stringify(v)} action={action} className="space-y-4">
-      <SelectField label="Opponent" name="opponentId" required defaultValue={v.opponentId ?? ""}>
+      <SelectField
+        label="Opponent"
+        name="opponentId"
+        required
+        defaultValue={v.opponentId ?? defaultOpponent ?? ""}
+      >
         <option value="" disabled>
           Choose a player…
         </option>

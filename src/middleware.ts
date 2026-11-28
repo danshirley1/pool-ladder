@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { staffLoginHref } from "@/server/ladder/staff";
+import { staffLoginHref } from "@/server/ladder/staff-login";
 
 const isStaffPath = (path: string) => path === "/staff" || path.startsWith("/staff/");
 

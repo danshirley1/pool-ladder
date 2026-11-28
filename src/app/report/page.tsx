@@ -6,13 +6,17 @@ import { createUserClient } from "@/lib/supabase/server";
 import { LADDER_RULES } from "@/lib/ladder/rules";
 import { reportableOpponents } from "@/server/ladder/board";
 import { getBoardRows } from "@/server/ladder/queries";
-import { londonDate } from "@/server/ladder/report";
+import { londonDate, preselectOpponent } from "@/server/ladder/report";
 import { currentUserAndPlayer } from "../join/current";
 import { ReportForm } from "./report-form";
 
 export const metadata: Metadata = { title: "Report a result · Hove Park Tavern Ladder" };
 
-export default async function ReportPage() {
+export default async function ReportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ opponent?: string | string[] }>;
+}) {
   const { user, playerId } = await currentUserAndPlayer();
   if (!user) redirect("/login?next=/report");
   if (!playerId) redirect("/join");
@@ -38,7 +42,11 @@ export default async function ReportPage() {
           </Link>
         </p>
       ) : (
-        <ReportForm opponents={opponents} today={londonDate(new Date())} />
+        <ReportForm
+          opponents={opponents}
+          today={londonDate(new Date())}
+          defaultOpponent={preselectOpponent((await searchParams).opponent, opponents)}
+        />
       )}
     </FeltPage>
   );
