@@ -219,8 +219,23 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_staff":
+            "_apply_moves":
+{ Args: { "p_challenge_id": string,"p_match_id": string,"p_moves": Json,"p_reason": Database["public"]['Enums']["ladder_event_reason"] }; Returns: undefined
+                           },
+"_lock_ladder":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"apply_ladder_moves":
+{ Args: { "p_moves": Json,"p_reason": Database["public"]['Enums']["ladder_event_reason"] }; Returns: undefined
+                           },
+"is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"join_ladder":
+{ Args: { "p_display_name": string,"p_kind": Database["public"]['Enums']["player_kind"],"p_user_id"?: string }; Returns: string
+                           },
+"resolve_match":
+{ Args: { "p_match_id": string,"p_moves"?: Json,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
                            }
           }
           Enums: {

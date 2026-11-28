@@ -31,14 +31,15 @@ Local services:
 
 ## Day to day
 
-| Command                           | Does                                                                        |
-| --------------------------------- | --------------------------------------------------------------------------- |
-| `npm run check`                   | lint, typecheck, unit tests, format check                                   |
-| `npm test` / `npm run test:watch` | Vitest                                                                      |
-| `npm run db:new <name>`           | new SQL migration in `supabase/migrations`                                  |
-| `npm run db:reset`                | rebuild local DB from migrations + `supabase/seed.sql`                      |
-| `npm run db:types`                | regenerate `src/lib/supabase/database.types.ts` (run after every migration) |
-| `npm run db:stop`                 | stop the local stack                                                        |
+| Command                           | Does                                                                                      |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run check`                   | lint, typecheck, unit tests, format check                                                 |
+| `npm test` / `npm run test:watch` | Vitest                                                                                    |
+| `npm run test:db`                 | Integration tests against local Supabase (wipes local data; `db:reset` restores the seed) |
+| `npm run db:new <name>`           | new SQL migration in `supabase/migrations`                                                |
+| `npm run db:reset`                | rebuild local DB from migrations + `supabase/seed.sql`                                    |
+| `npm run db:types`                | regenerate `src/lib/supabase/database.types.ts` (run after every migration)               |
+| `npm run db:stop`                 | stop the local stack                                                                      |
 
 ## Layout
 
@@ -46,6 +47,8 @@ Local services:
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/ladder/`      | Ladder rules as pure functions (challenge, swap, slippery-ladder slips, most-improved baseline). Parameters in `rules.ts`. |
 | `src/lib/supabase/`    | Server, admin (secret key) and browser clients + generated types                                                           |
+| `src/server/ladder/`   | Write path: join, report, confirm/dispute/void, auto-concede. Positions change only via SQL functions in one transaction.  |
+| `src/app/api/cron/`    | Hourly job (auto-concede). Needs `Authorization: Bearer $CRON_SECRET`.                                                     |
 | `src/lib/env.ts`       | Env validation (zod)                                                                                                       |
 | `supabase/migrations/` | Schema. Clients get read-only RLS; all writes go through the server.                                                       |
 | `prototype/`           | Original static flyer, landing pages and localStorage stubs. Print the flyer from `prototype/flyer.html`.                  |

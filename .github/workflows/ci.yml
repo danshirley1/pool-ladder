@@ -28,6 +28,16 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      # Applies every migration and the seed to a fresh Postgres.
-      - run: supabase db start
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Applies every migration and the seed, then runs the DB integration tests.
+      - run: supabase start -x studio,imgproxy,supavisor,realtime,storage-api,edge-runtime,logflare,vector,mailpit
       - run: supabase db lint --fail-on error
+      - name: Integration tests
+        run: |
+          eval "$(supabase status -o env --override-name api.url=NEXT_PUBLIC_SUPABASE_URL --override-name auth.secret_key=SUPABASE_SECRET_KEY --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)"
+          export NEXT_PUBLIC_SUPABASE_URL SUPABASE_SECRET_KEY NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+          npm run test:db
