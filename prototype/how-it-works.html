@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How it works — Hove Park Tavern 8-Ball Ladder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --felt: #0b2e22;
+      --felt-mid: #124233;
+      --felt-deep: #071910;
+      --gold: #d4af37;
+      --gold-soft: #e8c96a;
+      --chalk: #f4efe4;
+      --cream: #efe6d4;
+      --ink: #0a1f14;
+      --muted: #c5d4cc;
+      --line: rgba(212, 175, 55, 0.4);
+      --line-soft: rgba(212, 175, 55, 0.28);
+      --step-bg: rgba(7, 25, 16, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--felt-deep);
+      color: var(--chalk);
+      font-family: Barlow, "Helvetica Neue", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(120% 70% at 50% -10%, rgba(212, 175, 55, 0.12), transparent 46%),
+        linear-gradient(180deg, var(--felt-mid) 0%, var(--felt) 40%, var(--felt-deep) 100%);
+    }
+
+    .wrap {
+      width: min(720px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .club {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.16em;
+      font-size: 18px;
+      color: var(--gold-soft);
+    }
+
+    .rules-line {
+      font-family: "Libre Baskerville", serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .badge {
+      border: 1px solid var(--gold);
+      padding: 6px 10px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .badge strong {
+      display: block;
+      font-family: Oswald, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--gold-soft);
+    }
+
+    .badge span {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    nav {
+      display: flex;
+      gap: 18px;
+      padding: 16px 0 0;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.12em;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    nav a.is-on, nav a:hover { color: var(--gold-soft); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 56px 1fr 72px;
+      align-items: center;
+      gap: 16px;
+      padding: 28px 0 18px;
+    }
+
+    .rungs { width: 56px; height: 120px; }
+    .eight-ball { width: 72px; height: 72px; justify-self: end; }
+    .hero-copy { text-align: center; }
+
+    .kicker {
+      font-family: "Libre Baskerville", serif;
+      font-style: italic;
+      font-size: 14px;
+      color: var(--gold-soft);
+    }
+
+    .title {
+      font-family: Oswald, sans-serif;
+      font-size: clamp(52px, 16vw, 84px);
+      line-height: 0.86;
+      letter-spacing: 0.08em;
+      margin: 8px 0;
+    }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .blurb {
+      text-align: center;
+      color: var(--muted);
+      line-height: 1.45;
+      margin: 0 0 28px;
+    }
+
+    h2 {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.16em;
+      font-size: 13px;
+      color: var(--gold);
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .steps {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .step, .prize, .fact {
+      background: var(--step-bg);
+      border: 1px solid var(--line-soft);
+      padding: 14px 16px;
+    }
+
+    .step-num {
+      font-family: Oswald, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .step h3, .prize h3 {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .step p, .prize p, .fact dd, .join-lead {
+      color: var(--muted);
+      line-height: 1.4;
+      font-size: 15px;
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .fact dt {
+      font-family: Oswald, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .fact dd { color: var(--chalk); }
+
+    .prize-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+
+    .join {
+      background: var(--cream);
+      color: var(--ink);
+      padding: 22px 20px;
+    }
+
+    .join h2 {
+      color: var(--ink);
+      font-size: 28px;
+      letter-spacing: 0.06em;
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    .join-lead { color: #3a4a42; margin-bottom: 16px; }
+
+    .cta {
+      display: inline-block;
+      background: var(--felt);
+      color: var(--gold-soft);
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 12px 16px;
+    }
+
+    .fine {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #5a6a62;
+    }
+
+    @media (min-width: 640px) {
+      .steps, .prize-list { grid-template-columns: 1fr 1fr; }
+      .facts { grid-template-columns: 1fr 1fr 1fr; }
+      .prize-list { grid-template-columns: 1fr 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <p class="club" data-field="club"></p>
+        <p class="rules-line" data-field="subtitle"></p>
+      </div>
+      <div class="badge">
+        <strong>8-BALL LADDER</strong>
+        <span>EPA or International</span>
+      </div>
+    </header>
+    <nav>
+      <a href="index.html">Welcome</a>
+      <a class="is-on" href="how-it-works.html">How it works</a>
+      <a href="board.html">Leaderboard</a>
+      <a href="scores.html">Scores</a>
+      <a href="enter-score.html">Enter a score</a>
+    </nav>
+
+    <section class="hero">
+      <svg class="rungs" viewBox="0 0 80 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="tubeX" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#5c4310" />
+            <stop offset="18%" stop-color="#c9a227" />
+            <stop offset="38%" stop-color="#f3e0a0" />
+            <stop offset="55%" stop-color="#d4af37" />
+            <stop offset="82%" stop-color="#8a6418" />
+            <stop offset="100%" stop-color="#3d2c08" />
+          </linearGradient>
+          <linearGradient id="tubeY" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f6e7b0" />
+            <stop offset="35%" stop-color="#d4af37" />
+            <stop offset="100%" stop-color="#6e5014" />
+          </linearGradient>
+          <radialGradient id="rivet" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#fff3c4" />
+            <stop offset="45%" stop-color="#d4af37" />
+            <stop offset="100%" stop-color="#5a420e" />
+          </radialGradient>
+        </defs>
+        <rect x="12" y="10" width="10" height="176" rx="5" fill="url(#tubeX)" />
+        <rect x="58" y="10" width="10" height="176" rx="5" fill="url(#tubeX)" />
+        <rect x="14" y="36" width="52" height="7" rx="3.5" fill="url(#tubeY)" />
+        <rect x="14" y="64" width="52" height="7" rx="3.5" fill="url(#tubeY)" />
+        <rect x="14" y="92" width="52" height="7" rx="3.5" fill="url(#tubeY)" />
+        <rect x="14" y="120" width="52" height="7" rx="3.5" fill="url(#tubeY)" />
+        <rect x="14" y="148" width="52" height="7" rx="3.5" fill="url(#tubeY)" />
+        <circle cx="17" cy="39.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="63" cy="39.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="17" cy="67.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="63" cy="67.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="17" cy="95.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="63" cy="95.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="17" cy="123.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="63" cy="123.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="17" cy="151.5" r="2.3" fill="url(#rivet)" />
+        <circle cx="63" cy="151.5" r="2.3" fill="url(#rivet)" />
+      </svg>
+      <div class="hero-copy">
+        <p class="kicker" data-field="kicker"></p>
+        <h1 class="title" data-field="title"></h1>
+        <p class="tagline" data-field="tagline"></p>
+      </div>
+      <svg class="eight-ball" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <radialGradient id="ballShine" cx="32%" cy="28%" r="70%">
+            <stop offset="0%" stop-color="#4a4a4a" />
+            <stop offset="55%" stop-color="#161616" />
+            <stop offset="100%" stop-color="#050505" />
+          </radialGradient>
+        </defs>
+        <circle cx="60" cy="60" r="56" fill="url(#ballShine)" stroke="#d4af37" stroke-width="2" />
+        <circle cx="60" cy="52" r="22" fill="#f4efe4" />
+        <text x="60" y="61" text-anchor="middle" font-family="Oswald, sans-serif" font-size="28" font-weight="700" fill="#111">8</text>
+      </svg>
+    </section>
+
+    <p class="blurb" data-field="blurb"></p>
+
+    <h2>How it works</h2>
+    <section class="steps" id="steps"></section>
+
+    <h2>The details</h2>
+    <dl class="facts">
+      <div class="fact">
+        <dt>When</dt>
+        <dd data-field="when"></dd>
+      </div>
+      <div class="fact">
+        <dt>Entry</dt>
+        <dd data-field="entry"></dd>
+      </div>
+      <div class="fact">
+        <dt>Rules</dt>
+        <dd data-field="rules"></dd>
+      </div>
+    </dl>
+
+    <h2 data-field="prizeCycle"></h2>
+    <section class="prize-list" id="prizes"></section>
+
+    <section class="join" id="join">
+      <h2>Join the board</h2>
+      <p class="join-lead" data-field="joinLead"></p>
+      <a class="cta" href="#join">Ask at the bar</a>
+      <p class="fine" data-field="contact"></p>
+    </section>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const SITE = window.SITE;
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.querySelectorAll("[data-field]").forEach((el) => {
+      el.textContent = SITE[el.getAttribute("data-field")] ?? "";
+    });
+
+    document.getElementById("steps").innerHTML = SITE.howItWorks.map((step, i) => `
+      <article class="step">
+        <p class="step-num">0${i + 1}</p>
+        <h3>${escapeHtml(step.title)}</h3>
+        <p>${escapeHtml(step.body)}</p>
+      </article>
+    `).join("");
+
+    document.getElementById("prizes").innerHTML = SITE.prizeList.map((prize) => `
+      <article class="prize">
+        <h3>${escapeHtml(prize.title)}</h3>
+        <p>${escapeHtml(prize.body)}</p>
+      </article>
+    `).join("");
+  </script>
+</body>
+</html>

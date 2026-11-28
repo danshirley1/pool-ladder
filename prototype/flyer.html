@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hove Park Tavern — 8-Ball Ladder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --felt: #0b2e22;
+      --felt-mid: #124233;
+      --felt-deep: #071910;
+      --gold: #d4af37;
+      --gold-soft: #e8c96a;
+      --chalk: #f4efe4;
+      --cream: #efe6d4;
+      --ink: #0a1f14;
+      --muted: #c5d4cc;
+      --line: rgba(212, 175, 55, 0.4);
+      --line-soft: rgba(212, 175, 55, 0.28);
+      --step-bg: rgba(7, 25, 16, 0.45);
+      --glow: rgba(212, 175, 55, 0.12);
+      --contact: #3a4a42;
+      --url-muted: #5a6a62;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: #1a1a1a;
+      color: var(--chalk);
+      font-family: Barlow, "Helvetica Neue", sans-serif;
+    }
+
+    .desk {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 16px;
+      padding: 24px 16px 40px;
+    }
+
+    .hint {
+      color: #bbb;
+      font-size: 13px;
+      text-align: center;
+      max-width: 210mm;
+      line-height: 1.45;
+    }
+
+    .hint strong { color: #fff; }
+
+    .print-btn {
+      appearance: none;
+      border: 1px solid #555;
+      background: #2a2a2a;
+      color: #fff;
+      font: 600 13px/1 Barlow, sans-serif;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .print-btn:hover { background: #333; }
+
+    .poster {
+      width: 210mm;
+      height: 297mm;
+      background:
+        radial-gradient(120% 80% at 50% -10%, var(--glow), transparent 46%),
+        radial-gradient(80% 50% at 100% 100%, rgba(0, 0, 0, 0.35), transparent 50%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0 1px,
+          transparent 1px 7px
+        ),
+        linear-gradient(180deg, var(--felt-mid) 0%, var(--felt) 38%, var(--felt-deep) 100%);
+      color: var(--chalk);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .poster::before {
+      content: "";
+      position: absolute;
+      inset: 8mm;
+      border: 1.5px solid var(--gold);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .poster::after {
+      content: "";
+      position: absolute;
+      inset: 9.4mm;
+      border: 0.4px solid rgba(212, 175, 55, 0.45);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .inner {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: 11mm 13mm 11mm;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 4mm;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .club {
+      font-family: Oswald, sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+    }
+
+    .rules-line {
+      font-family: "Libre Baskerville", serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .epa-logo {
+      height: 42px;
+      width: auto;
+      display: none;
+    }
+
+    .epa-logo.is-on { display: block; }
+
+    .epa-badge {
+      border: 1px solid var(--gold);
+      padding: 6px 10px;
+      text-align: right;
+      max-width: 150px;
+    }
+
+    .epa-badge.is-off { display: none; }
+
+    .epa-badge strong {
+      display: block;
+      font-family: Oswald, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      color: var(--gold-soft);
+    }
+
+    .epa-badge span {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .hero {
+      position: relative;
+      padding: 5mm 0 3mm;
+      display: grid;
+      grid-template-columns: 26mm 1fr 28mm;
+      align-items: center;
+      gap: 5mm;
+      flex-shrink: 0;
+    }
+
+    .rungs {
+      width: 26mm;
+      height: 56mm;
+      overflow: visible;
+    }
+
+    .hero-copy { text-align: center; }
+
+    .kicker {
+      font-family: "Libre Baskerville", serif;
+      font-style: italic;
+      font-size: 13px;
+      color: var(--gold-soft);
+      margin-bottom: 2mm;
+    }
+
+    .title {
+      font-family: Oswald, sans-serif;
+      font-weight: 700;
+      font-size: 64px;
+      line-height: 0.86;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--chalk);
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .tagline {
+      margin-top: 2mm;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .blurb {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--muted);
+      text-align: center;
+      max-width: 160mm;
+      margin: 0 auto 4mm;
+      flex-shrink: 0;
+    }
+
+    .eight-ball {
+      width: 28mm;
+      height: 28mm;
+      justify-self: end;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3mm;
+      margin-bottom: 2mm;
+      flex: 0 0 auto;
+    }
+
+    .step {
+      background: var(--step-bg);
+      border: 1px solid var(--line-soft);
+      padding: 3mm 3.5mm 3mm;
+    }
+
+    .step-num {
+      font-family: Oswald, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+      margin-bottom: 2mm;
+    }
+
+    .step h3 {
+      font-family: Oswald, sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 1.5mm;
+    }
+
+    .step p {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .lower {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .prizes {
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .prizes-label {
+      font-family: Oswald, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      text-align: center;
+      margin-bottom: 3mm;
+    }
+
+    .prize-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 3mm;
+    }
+
+    .prize {
+      background: var(--step-bg);
+      border: 1px solid var(--line-soft);
+      padding: 3.5mm 3mm;
+      text-align: center;
+    }
+
+    .prize h3 {
+      font-family: Oswald, sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 1.5mm;
+    }
+
+    .prize p {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--muted);
+    }
+
+    .fact {
+      padding: 3mm 4mm;
+      text-align: center;
+    }
+
+    .fact + .fact {
+      border-left: 1px solid var(--line-soft);
+    }
+
+    .fact dt {
+      font-family: Oswald, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      margin-bottom: 2mm;
+    }
+
+    .fact dd {
+      font-size: 14px;
+      line-height: 1.3;
+      color: var(--chalk);
+    }
+
+    .footer {
+      display: grid;
+      grid-template-columns: 36mm 1fr;
+      gap: 5mm;
+      align-items: center;
+      background: var(--cream);
+      color: var(--ink);
+      padding: 4mm;
+      flex-shrink: 0;
+    }
+
+    .qr-wrap {
+      width: 36mm;
+      height: 36mm;
+      background: #fff;
+      padding: 2mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-wrap svg,
+    .qr-wrap img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .join h2 {
+      font-family: Oswald, sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 1.5mm;
+    }
+
+    .join .qr-label {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 2mm;
+    }
+
+    .join .contact {
+      font-family: "Libre Baskerville", serif;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--contact);
+    }
+
+    .join .url {
+      margin-top: 2.5mm;
+      font-size: 11px;
+      word-break: break-all;
+      color: var(--url-muted);
+    }
+
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        background: none;
+        width: 210mm;
+        height: 297mm;
+      }
+
+      .desk {
+        min-height: 0;
+        padding: 0;
+        gap: 0;
+      }
+
+      .hint,
+      .print-btn { display: none !important; }
+
+      .poster {
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="desk">
+    <button class="print-btn" type="button" onclick="window.print()">Print A4 flyer</button>
+    <p class="hint">
+      Print: <strong>A4</strong> → <strong>Background graphics on</strong> → margins <strong>None</strong>.
+    </p>
+
+    <article class="poster" id="poster">
+      <div class="inner">
+        <header class="header">
+          <div class="brand">
+            <p class="club" data-field="club"></p>
+            <p class="rules-line" data-field="subtitle"></p>
+          </div>
+          <img class="epa-logo" id="epa-logo" src="epa-logo.svg" alt="English Pool Association" />
+          <div class="epa-badge" id="epa-badge">
+            <strong>8-BALL LADDER</strong>
+            <span>EPA or International</span>
+          </div>
+        </header>
+
+        <section class="hero">
+          <svg class="rungs" viewBox="0 0 80 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="tubeX" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#5c4310" />
+                <stop offset="18%" stop-color="#c9a227" />
+                <stop offset="38%" stop-color="#f3e0a0" />
+                <stop offset="55%" stop-color="#d4af37" />
+                <stop offset="82%" stop-color="#8a6418" />
+                <stop offset="100%" stop-color="#3d2c08" />
+              </linearGradient>
+              <linearGradient id="tubeY" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f6e7b0" />
+                <stop offset="35%" stop-color="#d4af37" />
+                <stop offset="100%" stop-color="#6e5014" />
+              </linearGradient>
+              <radialGradient id="rivet" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#fff3c4" />
+                <stop offset="45%" stop-color="#d4af37" />
+                <stop offset="100%" stop-color="#5a420e" />
+              </radialGradient>
+              <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#000" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#000" stop-opacity="0" />
+              </radialGradient>
+              <filter id="ladderShade" x="-20%" y="-8%" width="140%" height="120%">
+                <feDropShadow dx="1.2" dy="2.2" stdDeviation="1.4" flood-color="#04110c" flood-opacity="0.55" />
+              </filter>
+            </defs>
+            <ellipse cx="40" cy="194" rx="28" ry="5" fill="url(#ground)" />
+            <g filter="url(#ladderShade)">
+              <rect x="12" y="10" width="10" height="176" rx="5" fill="url(#tubeX)" />
+              <rect x="58" y="10" width="10" height="176" rx="5" fill="url(#tubeX)" />
+              <ellipse cx="17" cy="10" rx="5" ry="3.2" fill="url(#tubeY)" />
+              <ellipse cx="63" cy="10" rx="5" ry="3.2" fill="url(#tubeY)" />
+              <g fill="url(#tubeY)">
+                <rect x="14" y="36" width="52" height="7" rx="3.5" />
+                <rect x="14" y="64" width="52" height="7" rx="3.5" />
+                <rect x="14" y="92" width="52" height="7" rx="3.5" />
+                <rect x="14" y="120" width="52" height="7" rx="3.5" />
+                <rect x="14" y="148" width="52" height="7" rx="3.5" />
+              </g>
+              <g fill="url(#rivet)">
+                <circle cx="17" cy="39.5" r="2.3" />
+                <circle cx="63" cy="39.5" r="2.3" />
+                <circle cx="17" cy="67.5" r="2.3" />
+                <circle cx="63" cy="67.5" r="2.3" />
+                <circle cx="17" cy="95.5" r="2.3" />
+                <circle cx="63" cy="95.5" r="2.3" />
+                <circle cx="17" cy="123.5" r="2.3" />
+                <circle cx="63" cy="123.5" r="2.3" />
+                <circle cx="17" cy="151.5" r="2.3" />
+                <circle cx="63" cy="151.5" r="2.3" />
+              </g>
+              <rect x="11" y="182" width="12" height="5" rx="1.5" fill="url(#tubeY)" />
+              <rect x="57" y="182" width="12" height="5" rx="1.5" fill="url(#tubeY)" />
+            </g>
+          </svg>
+          <div class="hero-copy">
+            <p class="kicker" data-field="kicker"></p>
+            <h1 class="title" data-field="title"></h1>
+            <p class="tagline" data-field="tagline"></p>
+          </div>
+          <svg class="eight-ball" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <radialGradient id="ballShine" cx="32%" cy="28%" r="70%">
+                <stop offset="0%" stop-color="#4a4a4a" />
+                <stop offset="55%" stop-color="#161616" />
+                <stop offset="100%" stop-color="#050505" />
+              </radialGradient>
+            </defs>
+            <circle cx="60" cy="60" r="56" fill="url(#ballShine)" stroke="var(--gold)" stroke-width="2" />
+            <circle cx="60" cy="52" r="22" fill="#f4efe4" />
+            <text x="60" y="61" text-anchor="middle" font-family="Oswald, sans-serif" font-size="28" font-weight="700" fill="#111">8</text>
+          </svg>
+        </section>
+
+        <p class="blurb" data-field="blurb"></p>
+
+        <section class="steps" id="steps"></section>
+
+        <div class="lower">
+          <dl class="facts">
+            <div class="fact">
+              <dt>When</dt>
+              <dd data-field="when"></dd>
+            </div>
+            <div class="fact">
+              <dt>Entry</dt>
+              <dd data-field="entry"></dd>
+            </div>
+          </dl>
+
+          <section class="prizes">
+            <p class="prizes-label">Prizes each prize cycle (cycle to be confirmed)</p>
+            <div class="prize-list" id="prizes"></div>
+          </section>
+        </div>
+
+        <footer class="footer">
+          <div class="qr-wrap" id="qr" aria-label="QR code"></div>
+          <div class="join">
+            <h2>Join the board</h2>
+            <p class="qr-label" data-field="qrLabel"></p>
+            <p class="contact" data-field="contact"></p>
+            <p class="url" data-field="qrUrl"></p>
+          </div>
+        </footer>
+      </div>
+    </article>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const FLYER = window.SITE;
+
+    function fillFields() {
+      document.querySelectorAll("[data-field]").forEach((el) => {
+        const key = el.getAttribute("data-field");
+        el.textContent = FLYER[key] ?? "";
+      });
+
+      document.getElementById("steps").innerHTML = FLYER.howItWorks.map((step, i) => `
+        <article class="step">
+          <p class="step-num">0${i + 1}</p>
+          <h3>${escapeHtml(step.title)}</h3>
+          <p>${escapeHtml(step.body)}</p>
+        </article>
+      `).join("");
+
+      document.getElementById("prizes").innerHTML = FLYER.prizeList.map((prize) => `
+        <article class="prize">
+          <h3>${escapeHtml(prize.title)}</h3>
+          <p>${escapeHtml(prize.body)}</p>
+        </article>
+      `).join("");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderQr() {
+      const mount = document.getElementById("qr");
+      const url = FLYER.qrUrl;
+
+      if (window.QRCode && typeof QRCode.toString === "function") {
+        QRCode.toString(url, {
+          type: "svg",
+          margin: 1,
+          color: { dark: "#0a1f14", light: "#ffffff" }
+        }, (err, svg) => {
+          mount.innerHTML = err || !svg ? imgFallback(url) : svg;
+        });
+        return;
+      }
+
+      mount.innerHTML = imgFallback(url);
+    }
+
+    function imgFallback(url) {
+      const src = "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data=" + encodeURIComponent(url);
+      return '<img alt="QR code" src="' + src + '" />';
+    }
+
+    const logo = document.getElementById("epa-logo");
+    const badge = document.getElementById("epa-badge");
+    logo.addEventListener("load", () => {
+      logo.classList.add("is-on");
+      badge.classList.add("is-off");
+    });
+    logo.addEventListener("error", () => {
+      logo.classList.remove("is-on");
+      badge.classList.remove("is-off");
+    });
+
+    fillFields();
+
+    const qrScript = document.createElement("script");
+    qrScript.src = "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js";
+    qrScript.onload = renderQr;
+    qrScript.onerror = renderQr;
+    document.body.appendChild(qrScript);
+  </script>
+</body>
+</html>

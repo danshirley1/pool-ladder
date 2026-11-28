@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scores — Hove Park Tavern 8-Ball Ladder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --felt: #0b2e22;
+      --felt-mid: #124233;
+      --felt-deep: #071910;
+      --gold: #d4af37;
+      --gold-soft: #e8c96a;
+      --chalk: #f4efe4;
+      --cream: #efe6d4;
+      --ink: #0a1f14;
+      --muted: #c5d4cc;
+      --line: rgba(212, 175, 55, 0.4);
+      --line-soft: rgba(212, 175, 55, 0.28);
+      --step-bg: rgba(7, 25, 16, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--felt-deep);
+      color: var(--chalk);
+      font-family: Barlow, "Helvetica Neue", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(90% 60% at 80% 0%, rgba(212, 175, 55, 0.14), transparent 50%),
+        linear-gradient(180deg, var(--felt-mid) 0%, var(--felt) 42%, var(--felt-deep) 100%);
+    }
+
+    .wrap {
+      width: min(860px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+
+    .club {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.16em;
+      font-size: 18px;
+      color: var(--gold-soft);
+    }
+
+    .rules-line {
+      font-family: "Libre Baskerville", serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding: 16px 0 22px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 28px;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.12em;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    nav a.is-on, nav a:hover { color: var(--gold-soft); }
+
+    h1 {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.06em;
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+
+    .lede, .note { color: var(--muted); line-height: 1.45; }
+    .lede { margin-bottom: 20px; }
+
+    .banner {
+      background: var(--step-bg);
+      border: 1px solid var(--line-soft);
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: var(--gold-soft);
+    }
+
+    .session {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+
+    .ghost {
+      appearance: none;
+      background: none;
+      border: 1px solid var(--gold);
+      color: var(--gold-soft);
+      font: 600 12px/1 Oswald, sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+
+    .list { border: 1px solid var(--line-soft); background: var(--step-bg); }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: start;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .row:last-child { border-bottom: 0; }
+
+    .status {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.1em;
+      font-size: 11px;
+      color: var(--gold-soft);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .score { font-weight: 600; margin-bottom: 4px; }
+
+    .editor {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line-soft);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .editor.wide { grid-template-columns: 1fr; }
+
+    label {
+      display: block;
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.12em;
+      font-size: 11px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    select, input {
+      width: 100%;
+      background: #071910;
+      color: var(--chalk);
+      border: 1px solid var(--line-soft);
+      padding: 8px;
+      font: 15px Barlow, sans-serif;
+    }
+
+    .save {
+      appearance: none;
+      border: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font: 600 12px/1 Oswald, sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 10px 12px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="club">HOVE PARK TAVERN</p>
+    <p class="rules-line">8-Ball ladder · all scores</p>
+    <nav>
+      <a href="index.html">Welcome</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="board.html">Leaderboard</a>
+      <a class="is-on" href="scores.html">Scores</a>
+      <a href="enter-score.html">Enter a score</a>
+    </nav>
+
+    <p class="banner">Stub list. In theory only bar staff can edit. Here you can switch to staff and rewrite a result — the board will follow confirmed / conceded rows.</p>
+    <h1>Scores</h1>
+    <p class="lede">Every stub result, newest first. Editing is a playground for the admin flow.</p>
+
+    <div id="app"></div>
+  </div>
+
+  <script src="stub-data.js"></script>
+  <script>
+    const STUB = window.STUB;
+    let editingId = null;
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmt(iso) {
+      return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    }
+
+    function render() {
+      const session = STUB.getSession();
+      const isStaff = session?.kind === "staff";
+      const matches = STUB.getMatches();
+
+      document.getElementById("app").innerHTML = `
+        <div class="session">
+          <span>${session ? "Signed in as <strong>" + escapeHtml(session.name) + "</strong>" : "Viewing as a guest"}</span>
+          <button class="ghost" type="button" id="role-btn">${isStaff ? "Leave staff" : "Edit as bar staff"}</button>
+        </div>
+        <div class="list">
+          ${matches.map((m) => rowView(m, isStaff)).join("") || "<p class='note' style='padding:16px'>No scores yet.</p>"}
+        </div>
+      `;
+
+      document.getElementById("role-btn").addEventListener("click", () => {
+        if (isStaff) STUB.clearSession();
+        else STUB.setSession(STUB.staff);
+        editingId = null;
+        render();
+      });
+
+      document.querySelectorAll("[data-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          editingId = editingId === btn.dataset.edit ? null : btn.dataset.edit;
+          render();
+        });
+      });
+
+      document.querySelectorAll(".edit-form").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const id = form.dataset.id;
+          const match = STUB.getMatches().find((m) => m.id === id);
+          if (!match) return;
+          const homeFrames = Number(form.homeFrames.value);
+          const awayFrames = Number(form.awayFrames.value);
+          if (homeFrames === awayFrames) {
+            alert("Frames cannot be level.");
+            return;
+          }
+          if (match.reporterId === match.opponentId) {
+            alert("A player cannot play themselves.");
+            return;
+          }
+          const winnerId = homeFrames > awayFrames ? match.reporterId : match.opponentId;
+          const winner = STUB.player(winnerId);
+          STUB.updateMatch(id, {
+            homeFrames,
+            awayFrames,
+            rules: form.rules.value,
+            status: form.status.value,
+            winnerId,
+            winnerName: winner?.name || match.winnerName,
+            notice: "Stub: staff edited this result."
+          });
+          editingId = null;
+          render();
+        });
+      });
+    }
+
+    function rowView(match, isStaff) {
+      const open = editingId === match.id;
+      return `
+        <article class="row">
+          <div>
+            <p class="status">${escapeHtml(match.status)}</p>
+            <p class="score">${escapeHtml(match.homeName)} ${match.homeFrames}–${match.awayFrames} ${escapeHtml(match.awayName)}</p>
+            <p class="note">${escapeHtml(match.rules.toUpperCase())} · winner ${escapeHtml(match.winnerName)} · ${fmt(match.playedAt)}</p>
+            <p class="note">${escapeHtml(match.notice || "")}</p>
+            ${open ? editForm(match) : ""}
+          </div>
+          ${isStaff ? `<button class="ghost" type="button" data-edit="${match.id}">${open ? "Close" : "Edit"}</button>` : ""}
+        </article>
+      `;
+    }
+
+    function editForm(match) {
+      return `
+        <form class="edit-form" data-id="${escapeHtml(match.id)}">
+          <div class="editor">
+            <div>
+              <label>Home frames (${escapeHtml(match.homeName)})</label>
+              <input name="homeFrames" type="number" min="0" max="20" value="${match.homeFrames}" required />
+            </div>
+            <div>
+              <label>Away frames (${escapeHtml(match.awayName)})</label>
+              <input name="awayFrames" type="number" min="0" max="20" value="${match.awayFrames}" required />
+            </div>
+            <div>
+              <label>Rules</label>
+              <select name="rules">
+                <option value="epa" ${match.rules === "epa" ? "selected" : ""}>EPA</option>
+                <option value="international" ${match.rules === "international" ? "selected" : ""}>International</option>
+              </select>
+            </div>
+            <div>
+              <label>Status</label>
+              <select name="status">
+                ${["pending", "confirmed", "conceded", "disputed"].map((s) =>
+                  `<option value="${s}" ${match.status === s ? "selected" : ""}>${s}</option>`
+                ).join("")}
+              </select>
+            </div>
+          </div>
+          <button class="save" type="submit">Save stub edit</button>
+        </form>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>

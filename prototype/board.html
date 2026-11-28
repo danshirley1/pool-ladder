@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leaderboard — Hove Park Tavern 8-Ball Ladder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --felt: #0b2e22;
+      --felt-mid: #124233;
+      --felt-deep: #071910;
+      --gold: #d4af37;
+      --gold-soft: #e8c96a;
+      --chalk: #f4efe4;
+      --cream: #efe6d4;
+      --ink: #0a1f14;
+      --muted: #c5d4cc;
+      --line: rgba(212, 175, 55, 0.4);
+      --line-soft: rgba(212, 175, 55, 0.28);
+      --step-bg: rgba(7, 25, 16, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--felt-deep);
+      color: var(--chalk);
+      font-family: Barlow, "Helvetica Neue", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(90% 60% at 80% 0%, rgba(212, 175, 55, 0.14), transparent 50%),
+        linear-gradient(180deg, var(--felt-mid) 0%, var(--felt) 42%, var(--felt-deep) 100%);
+    }
+
+    .wrap {
+      width: min(860px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+
+    .club {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.16em;
+      font-size: 18px;
+      color: var(--gold-soft);
+    }
+
+    .rules-line {
+      font-family: "Libre Baskerville", serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding: 16px 0 22px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 28px;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.12em;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    nav a.is-on, nav a:hover { color: var(--gold-soft); }
+
+    h1 {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.06em;
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+
+    .lede {
+      color: var(--muted);
+      margin-bottom: 20px;
+      line-height: 1.45;
+    }
+
+    .banner {
+      background: var(--step-bg);
+      border: 1px solid var(--line-soft);
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: var(--gold-soft);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line-soft);
+      background: var(--step-bg);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line-soft);
+      vertical-align: middle;
+    }
+
+    th {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.12em;
+      font-size: 11px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+    tr.top td { background: rgba(212, 175, 55, 0.08); }
+
+    .pos {
+      font-family: Oswald, sans-serif;
+      font-size: 22px;
+      color: var(--gold-soft);
+    }
+
+    .name { font-weight: 600; }
+    .kind {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .up { color: #8ee0a8; }
+    .down { color: #e8a0a0; }
+    .flat { color: var(--muted); }
+
+    .prizes {
+      display: grid;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .prize {
+      border-left: 3px solid var(--gold);
+      padding: 10px 0 10px 14px;
+    }
+
+    .prize dt {
+      font-family: Oswald, sans-serif;
+      letter-spacing: 0.12em;
+      font-size: 11px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .prize dd { color: var(--muted); }
+
+    @media (min-width: 700px) {
+      .prizes { grid-template-columns: 1fr 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="club">HOVE PARK TAVERN</p>
+    <p class="rules-line">8-Ball ladder · stubbed board</p>
+    <nav>
+      <a href="index.html">Welcome</a>
+      <a href="how-it-works.html">How it works</a>
+      <a class="is-on" href="board.html">Leaderboard</a>
+      <a href="scores.html">Scores</a>
+      <a href="enter-score.html">Enter a score</a>
+    </nav>
+
+    <p class="banner">Stub board — seed order plus confirmed / conceded results from this browser. Pending scores do not move anyone yet.</p>
+    <h1>The board</h1>
+    <p class="lede">Winner takes the higher place. Loser drops into the vacated rung.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Player</th>
+            <th>Move</th>
+            <th>P</th>
+            <th>W</th>
+            <th>L</th>
+            <th>Pending</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <dl class="prizes" id="prizes"></dl>
+  </div>
+
+  <script src="stub-data.js"></script>
+  <script>
+    const board = window.STUB.getBoard();
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function moveLabel(n) {
+      if (n > 0) return `<span class="up">▲ ${n}</span>`;
+      if (n < 0) return `<span class="down">▼ ${Math.abs(n)}</span>`;
+      return `<span class="flat">–</span>`;
+    }
+
+    document.getElementById("rows").innerHTML = board.map((row) => `
+      <tr class="${row.position === 1 ? "top" : ""}">
+        <td class="pos">${row.position}</td>
+        <td>
+          <span class="name">${escapeHtml(row.name)}</span>
+          <span class="kind">${row.kind}</span>
+        </td>
+        <td>${moveLabel(row.movement)}</td>
+        <td>${row.played}</td>
+        <td>${row.won}</td>
+        <td>${row.lost}</td>
+        <td>${row.pending || "–"}</td>
+      </tr>
+    `).join("");
+
+    const top = board[0];
+    const climbers = board.filter((r) => r.played > 0).sort((a, b) => b.movement - a.movement);
+    const improved = climbers[0] && climbers[0].movement > 0 ? climbers[0] : null;
+    const heroic = board.filter((r) => r.played > 0).sort((a, b) => b.lost - a.lost || b.played - a.played)[0] || null;
+
+    document.getElementById("prizes").innerHTML = `
+      <div class="prize">
+        <dt>Top of the ladder</dt>
+        <dd>${top ? escapeHtml(top.name) : "–"}</dd>
+      </div>
+      <div class="prize">
+        <dt>Most improved</dt>
+        <dd>${improved ? escapeHtml(improved.name) + " (▲ " + improved.movement + ")" : "No climbs yet"}</dd>
+      </div>
+      <div class="prize">
+        <dt>Heroic fail</dt>
+        <dd>${heroic ? escapeHtml(heroic.name) + " (" + heroic.lost + " lost / " + heroic.played + " played)" : "No results yet"}</dd>
+      </div>
+    `;
+  </script>
+</body>
+</html>
