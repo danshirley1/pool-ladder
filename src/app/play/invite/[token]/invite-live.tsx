@@ -90,7 +90,7 @@ export function InviteLive({
         Show this to <strong className="text-brass">{s.partnerName}</strong>
       </p>
       {/* Cream card, high contrast; the QR keeps its quiet zone and fits narrow screens. */}
-      <Card className="w-full max-w-[280px] bg-[#fffdf5] p-2 ring-4 ring-brass/60">{qr}</Card>
+      <Card className="w-full max-w-[280px] bg-paper p-2 ring-4 ring-brass/60">{qr}</Card>
       <div className="w-full max-w-[280px] text-center">
         <p className="text-sm text-muted-foreground">Expires in</p>
         <Countdown

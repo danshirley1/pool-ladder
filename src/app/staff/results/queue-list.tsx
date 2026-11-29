@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { ConfirmDialog } from "@/components/board/confirm-dialog";
 import { FormError } from "@/components/felt";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 import type { QueueRow } from "@/server/ladder/queue";
 import { staffConfirmAction, staffVoidAction, type StaffFormState } from "./actions";
 
@@ -12,91 +18,94 @@ function QueueCard({ r }: { r: QueueRow }) {
   const [voidState, voidAction, voiding] = useActionState(staffVoidAction, initial);
   const [askVoid, setAskVoid] = useState(false);
   const busy = confirming || voiding;
-  const error = confirmState.error ?? voidState.error;
+  const disputed = r.status === "disputed";
 
   return (
-    <li className="space-y-3 rounded-md border border-brass/40 bg-felt-dark/60 p-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="font-semibold">
-          <span className="text-brass">{r.winnerName}</span>{" "}
-          <span className="tabular-nums">{r.score}</span> {r.loserName}
-        </p>
-        <span
-          className={`rounded-full border px-2 py-0.5 text-xs ${
-            r.status === "disputed"
-              ? "border-red-300/60 bg-red-950/50 text-red-100"
-              : "border-cream/40 bg-cream/10"
-          }`}
-        >
-          {r.statusLabel}
-        </span>
-      </div>
-      <p className="text-sm text-cream/70">
-        Played {r.playedOn} · reported {r.reportedOn}
-        {r.deadline ? ` · ${r.deadline}` : ""}
-      </p>
-      {r.status === "pending" && r.deadline && r.deadline !== "overdue" && (
-        <p className="text-xs text-cream/70">
-          The opponent hasn&apos;t answered yet ({r.deadline}). Confirming now settles it for them.
-        </p>
-      )}
-      {error && <FormError>{error}</FormError>}
-      {askVoid ? (
-        <div className="space-y-2">
-          <p className="text-sm">Void this result? Nobody moves and it can&apos;t be undone.</p>
-          <div className="flex gap-2">
-            <form action={voidAction} className="flex-1">
-              <input type="hidden" name="matchId" value={r.matchId} />
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-md bg-red-800 px-3 py-2 font-semibold text-cream hover:bg-red-700 disabled:opacity-60"
-              >
-                {voiding ? "Voiding…" : "Yes, void"}
-              </button>
-            </form>
-            <button
-              type="button"
-              onClick={() => setAskVoid(false)}
-              disabled={busy}
-              className="flex-1 rounded-md border border-brass/60 px-3 py-2 text-brass hover:bg-felt-light"
-            >
-              Cancel
-            </button>
-          </div>
+    <li>
+      <Card
+        className={cn(
+          "gap-3 border bg-felt-dark/70 px-4 ring-0",
+          disputed ? "border-destructive/50" : "border-brass/40",
+        )}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className="flex flex-wrap items-baseline gap-x-2 font-semibold">
+            <span className="text-brass">{r.winnerName}</span>
+            <span className="font-display text-2xl leading-none font-bold tabular-nums">
+              {r.score}
+            </span>
+            <span>{r.loserName}</span>
+          </p>
+          <Badge
+            variant="outline"
+            className={
+              disputed
+                ? "border-destructive/60 bg-destructive/15 text-destructive"
+                : "border-cream/40 bg-cream/10 text-cream"
+            }
+          >
+            {r.statusLabel}
+          </Badge>
         </div>
-      ) : (
+        <p className="text-muted-foreground">
+          Played {r.playedOn} · reported {r.reportedOn}
+          {r.deadline ? ` · ${r.deadline}` : ""}
+        </p>
+        {r.status === "pending" && r.deadline && r.deadline !== "overdue" && (
+          <p className="text-xs text-muted-foreground">
+            The opponent hasn&apos;t answered yet ({r.deadline}). Confirming now settles it for
+            them.
+          </p>
+        )}
+        {confirmState.error && <FormError>{confirmState.error}</FormError>}
         <div className="flex gap-2">
           <form action={confirmAction} className="flex-1">
             <input type="hidden" name="matchId" value={r.matchId} />
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-md bg-brass px-3 py-2 font-semibold text-felt-dark hover:bg-brass-dark disabled:opacity-60"
-            >
+            <Button type="submit" size="lg" disabled={busy} className="w-full">
               {confirming
                 ? "Confirming…"
                 : r.status === "pending" && r.deadline !== "overdue"
                   ? "Confirm now"
                   : "Confirm"}
-            </button>
+            </Button>
           </form>
-          <button
-            type="button"
-            onClick={() => setAskVoid(true)}
-            disabled={busy}
-            className="flex-1 rounded-md border border-brass/60 px-3 py-2 text-brass hover:bg-felt-light"
-          >
-            Void
-          </button>
+          <ConfirmDialog
+            open={askVoid}
+            onOpenChange={setAskVoid}
+            trigger={
+              <Button
+                size="lg"
+                variant="outline"
+                disabled={busy}
+                className="flex-1 border-destructive/60 text-destructive hover:bg-destructive/15 hover:text-destructive"
+              >
+                Void
+              </Button>
+            }
+            title="Void this result?"
+            description="Nobody moves and it can't be undone."
+            action={voidAction}
+            fields={{ matchId: r.matchId }}
+            confirmLabel="Yes, void"
+            pendingLabel="Voiding…"
+            pending={voiding}
+            error={voidState.error}
+            destructive
+          />
         </div>
-      )}
+      </Card>
     </li>
   );
 }
 
 export function QueueList({ rows }: { rows: QueueRow[] }) {
-  if (rows.length === 0) return <p className="text-sm text-cream/70">Nothing waiting. 🎱</p>;
+  if (rows.length === 0) {
+    return (
+      <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
+        <EmptyDescription className="text-cream/80">Nothing waiting. 🎱</EmptyDescription>
+      </Empty>
+    );
+  }
   return (
     <ul className="space-y-3">
       {rows.map((r) => (

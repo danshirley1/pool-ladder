@@ -25,7 +25,7 @@ export async function QrCode({
       role="img"
       aria-label={label}
       className={cn(
-        "rounded-xl bg-[#fffdf5] p-3 shadow-lg print:shadow-none [&>svg]:block [&>svg]:h-full [&>svg]:w-full",
+        "rounded-xl bg-paper p-3 shadow-lg print:shadow-none [&>svg]:block [&>svg]:h-full [&>svg]:w-full",
         fluid && "aspect-square w-full",
         className,
       )}

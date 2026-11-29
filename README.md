@@ -3,6 +3,7 @@
 8-ball challenge ladder for Hove Park Tavern. Next.js (App Router) + Supabase (Auth, Postgres, RLS).
 
 Product plan and decisions: [docs/ai-generated/plan.md](docs/ai-generated/plan.md).
+UI conventions, tokens and components: [docs/UI.md](docs/UI.md).
 
 ## Prerequisites
 

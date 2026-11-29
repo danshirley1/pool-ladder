@@ -6,6 +6,9 @@ import { enterResultAction, type StaffFormState } from "../actions";
 
 const initial: StaffFormState = { error: null };
 
+/** Big, centred score boxes (same as the player report form). */
+const SCORE = "h-16 text-center font-display text-3xl font-bold tabular-nums md:text-3xl";
+
 type Player = { playerId: string; displayName: string; position: number; managed: boolean };
 
 function PlayerSelect({
@@ -39,7 +42,7 @@ export function EntryForm({ players, today }: { players: Player[]; today: string
   const v = state.values ?? {};
 
   return (
-    <form key={JSON.stringify(v)} action={action} className="space-y-4">
+    <form key={JSON.stringify(v)} action={action} className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <PlayerSelect label="Player A" name="playerAId" players={players} value={v.playerAId} />
         <PlayerSelect label="Player B" name="opponentId" players={players} value={v.opponentId} />
@@ -66,6 +69,7 @@ export function EntryForm({ players, today }: { players: Player[]; today: string
           step={1}
           required
           defaultValue={v.myFrames}
+          className={SCORE}
         />
         <Field
           label="Player B frames"
@@ -77,6 +81,7 @@ export function EntryForm({ players, today }: { players: Player[]; today: string
           step={1}
           required
           defaultValue={v.opponentFrames}
+          className={SCORE}
         />
       </div>
 

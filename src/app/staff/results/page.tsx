@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { FlashNotice } from "@/components/board/flash-notice";
 import { FeltPage, FormError } from "@/components/felt";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { createUserClient } from "@/lib/supabase/server";
 import { getStaffQueue } from "@/server/ladder/queries";
 import { toQueueRows, type QueueRow } from "@/server/ladder/queue";
@@ -35,24 +39,21 @@ export default async function StaffResultsPage({
   }
 
   return (
-    <FeltPage title="Results" width="max-w-xl">
-      {notice && (
-        <p
-          role="status"
-          className="mb-4 rounded-md border border-brass/60 bg-brass/15 px-3 py-2 text-sm font-medium"
-        >
-          {notice}
-        </p>
-      )}
-      <Link
-        href="/staff/results/new"
-        className="mb-6 inline-block rounded-md bg-brass px-4 py-2 font-semibold text-felt-dark hover:bg-brass-dark"
-      >
-        Enter a result
-      </Link>
-      <h2 className="mb-2 text-lg font-semibold text-brass">
-        Waiting or disputed{" "}
-        {rows && rows.length > 0 && <span className="text-sm text-cream/70">({rows.length})</span>}
+    <FeltPage title="Results" width="md">
+      {notice && <FlashNotice message={notice} />}
+      <Button asChild size="lg" className="mb-6">
+        <Link href="/staff/results/new">
+          <Plus aria-hidden />
+          Enter a result
+        </Link>
+      </Button>
+      <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold tracking-wide text-brass">
+        Waiting or disputed
+        {rows && rows.length > 0 && (
+          <Badge variant="secondary" className="font-sans">
+            {rows.length}
+          </Badge>
+        )}
       </h2>
       {rows ? (
         <QueueList rows={rows} />

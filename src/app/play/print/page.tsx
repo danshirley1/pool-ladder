@@ -29,8 +29,8 @@ export default async function PlayPrintPage({
 
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-white text-black print:static">
-      <style>{`@media print { @page { margin: 12mm } header, nav, [data-tab-bar] { display: none !important } body { background: #fff !important } .card { break-inside: avoid; page-break-inside: avoid } }`}</style>
-      <p className="p-4 text-sm text-neutral-600 print:hidden">
+      <style>{`@media print { @page { margin: 12mm } header, nav, [data-tab-bar] { display: none !important } body { background: white !important } .card { break-inside: avoid; page-break-inside: avoid } }`}</style>
+      <p className="p-4 text-sm text-black/60 print:hidden">
         Print this page (Ctrl/Cmd+P). Add <code>?tables=4</code> to the address for one card per
         table.
       </p>

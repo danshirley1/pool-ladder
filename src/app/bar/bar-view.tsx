@@ -2,9 +2,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { podiumTextClass } from "@/lib/ui/podium";
+import { cn } from "@/lib/utils";
 import { paginate, splitColumns, updatedAtText, type BarData } from "@/server/ladder/bar";
 
 const POLL_MS = 30_000;
+
+/** One card style for every panel on the TV. */
+const panel = "rounded-xl border-2 bg-felt-dark/60 p-[2vh]";
+const heading = "font-display text-[3.4vh] leading-none font-bold tracking-wide text-brass";
 const PAGE_MS = 15_000;
 const SHIFT_MS = 60_000;
 /** Small offsets cycled every minute to avoid burn-in on the TV. */
@@ -63,7 +69,7 @@ export function BarView({
 
   return (
     <div
-      className="felt fixed inset-0 z-50 overflow-hidden bg-felt text-cream"
+      className="felt fixed inset-0 z-50 overflow-hidden bg-background text-foreground"
       style={{ cursor: "none" }}
     >
       <div
@@ -71,30 +77,27 @@ export function BarView({
         style={{ transform: `translate(${dx}px, ${dy}px)` }}
       >
         <header className="flex items-baseline justify-between">
-          <h1 className="text-[5vh] leading-none font-bold tracking-wide text-brass uppercase">
+          <h1 className="font-display text-[5.5vh] leading-none font-bold tracking-wide text-brass uppercase">
             Hove Park Tavern Ladder
           </h1>
-          <p className="text-[2.2vh] text-cream/70">
+          <p className="text-[2.2vh] text-muted-foreground">
             Updated {updatedAtText(query.dataUpdatedAt)}
             {query.isError ? " · reconnecting…" : ""}
           </p>
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-[3fr_2fr] gap-[3vh]">
-          <section
-            aria-label="The ladder"
-            className="min-h-0 rounded-xl border-2 border-brass/50 bg-felt-dark/50 p-[2vh]"
-          >
+          <section aria-label="The ladder" className={`${panel} min-h-0 border-brass/50`}>
             <div className="flex items-baseline justify-between">
-              <h2 className="text-[3.2vh] font-semibold text-brass">The board</h2>
+              <h2 className={heading}>The board</h2>
               {pages.length > 1 && (
-                <p className="text-[2vh] text-cream/60">
+                <p className="text-[2vh] text-muted-foreground">
                   Page {page + 1} of {pages.length}
                 </p>
               )}
             </div>
             {data.ladder.length === 0 ? (
-              <p className="mt-[2vh] text-[3vh] text-cream/70">Nobody on the ladder yet.</p>
+              <p className="mt-[2vh] text-[3vh] text-muted-foreground">Nobody on the ladder yet.</p>
             ) : (
               <div
                 className={`mt-[1.5vh] grid gap-x-[3vh] ${columns.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
@@ -104,14 +107,23 @@ export function BarView({
                     {col.map((r) => (
                       <li
                         key={r.playerId}
-                        className={`flex items-baseline gap-[1.5vh] border-b border-cream/10 pb-[0.4vh] ${
-                          columns.length > 1 ? "text-[2.6vh]" : "text-[3.2vh]"
-                        } ${r.position === 1 ? "font-bold text-brass" : ""}`}
+                        className={cn(
+                          "flex items-center gap-[1.5vh] border-b border-cream/10 pb-[0.4vh]",
+                          columns.length > 1 ? "text-[2.6vh]" : "text-[3.2vh]",
+                          r.position <= 3 && "font-bold",
+                        )}
                       >
-                        <span className="w-[5vh] text-right tabular-nums text-brass">
+                        <span
+                          className={cn(
+                            "w-[6vh] text-right font-display text-[1.25em] leading-none font-bold tabular-nums",
+                            podiumTextClass(r.position),
+                          )}
+                        >
                           {r.position}
                         </span>
-                        <span className="truncate">{r.name}</span>
+                        <span className={cn("truncate", r.position === 1 && "text-brass")}>
+                          {r.name}
+                        </span>
                       </li>
                     ))}
                   </ol>
@@ -121,13 +133,10 @@ export function BarView({
           </section>
 
           <div className="flex min-h-0 flex-col gap-[3vh]">
-            <section
-              aria-label="Open challenges"
-              className="rounded-xl border-2 border-brass/40 bg-felt-dark/50 p-[2vh]"
-            >
-              <h2 className="text-[3vh] font-semibold text-brass">Open challenges</h2>
+            <section aria-label="Open challenges" className={`${panel} border-brass/40`}>
+              <h2 className={heading}>Open challenges</h2>
               {data.challenges.length === 0 ? (
-                <p className="mt-[1vh] text-[2.4vh] text-cream/60">No open challenges.</p>
+                <p className="mt-[1vh] text-[2.4vh] text-muted-foreground">No open challenges.</p>
               ) : (
                 <ul className="mt-[1vh] space-y-[0.8vh] text-[2.4vh]">
                   {data.challenges.map((c) => (
@@ -135,7 +144,11 @@ export function BarView({
                       <span className="truncate">
                         {c.challenger} <span className="text-brass">→</span> {c.opponent}
                       </span>
-                      <span className={c.daysLeft === "overdue" ? "text-red-200" : "text-cream/70"}>
+                      <span
+                        className={
+                          c.daysLeft === "overdue" ? "text-destructive" : "text-muted-foreground"
+                        }
+                      >
                         {c.daysLeft}
                       </span>
                     </li>
@@ -144,22 +157,20 @@ export function BarView({
               )}
             </section>
 
-            <section
-              aria-label="Latest results"
-              className="rounded-xl border-2 border-brass/40 bg-felt-dark/50 p-[2vh]"
-            >
-              <h2 className="text-[3vh] font-semibold text-brass">Latest results</h2>
+            <section aria-label="Latest results" className={`${panel} border-brass/40`}>
+              <h2 className={heading}>Latest results</h2>
               {data.results.length === 0 ? (
-                <p className="mt-[1vh] text-[2.4vh] text-cream/60">No results yet.</p>
+                <p className="mt-[1vh] text-[2.4vh] text-muted-foreground">No results yet.</p>
               ) : (
                 <ul className="mt-[1vh] space-y-[0.8vh] text-[2.4vh]">
                   {data.results.map((r) => (
                     <li key={r.id} className="flex justify-between gap-[2vh]">
                       <span className="truncate">
                         <span className="font-semibold text-brass">{r.winner}</span>{" "}
-                        <span className="tabular-nums">{r.score}</span> {r.loser}
+                        <span className="font-display font-bold tabular-nums">{r.score}</span>{" "}
+                        {r.loser}
                       </span>
-                      <span className="text-cream/60">{r.playedOn}</span>
+                      <span className="shrink-0 text-muted-foreground">{r.playedOn}</span>
                     </li>
                   ))}
                 </ul>
@@ -175,21 +186,22 @@ export function BarView({
           {data.prizes.map((p) => (
             <div
               key={p.title}
-              className="rounded-xl border-2 border-brass/60 bg-brass/10 px-[2vh] py-[1.5vh]"
+              className={`${panel} border-brass/60 bg-brass/10 px-[2vh] py-[1.5vh]`}
             >
-              <p className="text-[2vh] tracking-wide text-brass uppercase">
+              <p className="text-[2vh] font-semibold tracking-wide text-brass uppercase">
                 {p.title}
                 {data.provisional ? " · provisional" : ""}
               </p>
-              <p className="truncate text-[3vh] font-bold">{p.leader ?? "—"}</p>
+              <p className="truncate font-display text-[3.4vh] leading-tight font-bold">
+                {p.leader ?? "—"}
+              </p>
             </div>
           ))}
           {playQr && (
-            <div className="row-span-1 flex items-center gap-[1.5vh] rounded-xl border-2 border-brass bg-felt-dark/70 p-[1vh]">
-              <div className="h-[13vh] w-[13vh] overflow-hidden [&>div]:!h-full [&>div]:!min-h-0 [&>div]:!w-full [&>div]:!min-w-0 [&>div]:!p-[0.5vh]">
-                {playQr}
-              </div>
-              <p className="w-[14vh] text-[2.4vh] leading-tight font-bold text-brass">
+            <div className={`${panel} flex items-center gap-[1.5vh] border-brass p-[1vh]`}>
+              {/* The QR is rendered `fluid`, so it simply fills this square. */}
+              <div className="w-[15vh] shrink-0">{playQr}</div>
+              <p className="w-[14vh] font-display text-[2.8vh] leading-tight font-bold text-brass uppercase">
                 Scan to play
               </p>
             </div>

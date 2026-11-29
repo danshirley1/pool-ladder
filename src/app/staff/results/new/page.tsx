@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FeltPage, FormError } from "@/components/felt";
+import { Card } from "@/components/ui/card";
 import { createUserClient } from "@/lib/supabase/server";
 import { LADDER_RULES } from "@/lib/ladder/rules";
 import type { BoardRow } from "@/server/ladder/board";
@@ -33,10 +34,13 @@ export default async function StaffEnterResultPage() {
   return (
     <FeltPage
       title="Enter a result"
+      width="md"
       intro={`Applies to the ladder straight away. Players must be within ${LADDER_RULES.maxChallengeGap} places of each other unless they have an open challenge.`}
     >
       {rows ? (
-        <EntryForm players={players} today={londonDate(new Date())} />
+        <Card className="border border-brass/30 bg-felt-dark/70 px-5 py-6 ring-0">
+          <EntryForm players={players} today={londonDate(new Date())} />
+        </Card>
       ) : (
         <FormError>Couldn&apos;t load players. Try again in a moment.</FormError>
       )}

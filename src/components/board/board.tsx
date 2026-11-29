@@ -6,25 +6,19 @@ import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { podiumClass } from "@/lib/ui/podium";
 import { cn } from "@/lib/utils";
 import { ChallengeCell } from "./challenge-cell";
 import { toBoardView, type BoardResponse, type BoardViewRow } from "./view-model";
 
 const POLL_MS = 15_000;
 
-/** Brass / silver / bronze chips for the top three. */
-const PODIUM: Record<number, string> = {
-  1: "bg-brass text-felt-dark",
-  2: "bg-[#c9ced6] text-felt-dark",
-  3: "bg-[#c0834a] text-felt-dark",
-};
-
 function Rank({ position }: { position: number }) {
   return (
     <span
       className={cn(
         "inline-flex size-8 items-center justify-center rounded-full font-display text-lg font-bold tabular-nums",
-        PODIUM[position] ?? "text-cream",
+        podiumClass(position) ?? "text-cream",
       )}
     >
       {position}

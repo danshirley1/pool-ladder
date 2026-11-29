@@ -5,15 +5,15 @@ export default function NotFound() {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col items-center px-4 py-16 text-center">
       <svg viewBox="0 0 100 100" aria-hidden className="mb-4 size-24 drop-shadow-lg">
-        <circle cx="50" cy="50" r="48" fill="#111" />
-        <circle cx="50" cy="50" r="22" fill="#f6efdc" />
+        <circle cx="50" cy="50" r="48" className="fill-black" />
+        <circle cx="50" cy="50" r="22" className="fill-cream" />
         <text
           x="50"
           y="58"
           textAnchor="middle"
           fontSize="22"
           fontWeight="700"
-          fill="#111"
+          className="fill-black"
           fontFamily="sans-serif"
         >
           404

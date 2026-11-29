@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { Flame, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import { FeltPage, FormError } from "@/components/felt";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { createUserClient } from "@/lib/supabase/server";
 import { formatPlayedOn } from "@/server/ladder/matches";
 import {
@@ -24,21 +29,30 @@ import { londonDate } from "@/server/ladder/report";
 export const metadata: Metadata = { title: "Prizes · Hove Park Tavern Ladder" };
 export const dynamic = "force-dynamic";
 
-const CATEGORIES: { key: keyof Standings; title: string; blurb: string; empty: string }[] = [
+const CATEGORIES: {
+  key: keyof Standings;
+  title: string;
+  blurb: string;
+  empty: string;
+  Icon: LucideIcon;
+}[] = [
   {
     key: "top",
+    Icon: Trophy,
     title: "Top of the ladder",
     blurb: "Whoever sits at number one when the prize cycle ends.",
     empty: "Nobody on the board yet.",
   },
   {
     key: "mostImproved",
+    Icon: TrendingUp,
     title: "Most improved",
     blurb: "Biggest climb up the board this prize cycle.",
     empty: "No climbs yet this cycle (or no starting positions recorded).",
   },
   {
     key: "heroicFail",
+    Icon: Flame,
     title: "Heroic fail",
     blurb: "Most games played and lost. Keep turning up.",
     empty: "No losses yet this cycle.",
@@ -53,34 +67,65 @@ function Category({
   blurb,
   entries,
   empty,
+  Icon,
+  provisional,
 }: {
   title: string;
   blurb: string;
   entries: PrizeEntry[];
   empty: string;
+  Icon: LucideIcon;
+  provisional: boolean;
 }) {
   const [leader, ...rest] = entries;
   return (
-    <section className="rounded-md border border-brass/40 bg-felt-dark/50 p-4">
-      <h2 className="text-lg font-semibold text-brass">{title}</h2>
-      <p className="mb-3 text-sm text-cream/70">{blurb}</p>
+    <Card className="gap-3 border border-brass/40 bg-felt-dark/70 px-4 ring-0">
+      <div className="flex items-start gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brass/15 text-brass">
+          <Icon aria-hidden className="size-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="flex flex-wrap items-center gap-2 font-display text-xl font-bold tracking-wide text-brass">
+            {title}
+            {provisional && (
+              <Badge variant="outline" className="border-brass/50 font-sans text-brass">
+                Provisional
+              </Badge>
+            )}
+          </h2>
+          <p className="text-sm text-muted-foreground">{blurb}</p>
+        </div>
+      </div>
       {!leader ? (
-        <p className="text-sm text-cream/60">{empty}</p>
+        <Empty className="border border-dashed border-brass/30 p-4">
+          <EmptyDescription className="text-cream/80">{empty}</EmptyDescription>
+        </Empty>
       ) : (
-        <ol className="space-y-1">
-          <li className="rounded bg-brass/20 px-2 py-1">
-            <span className="font-bold text-brass">Leading:</span>{" "}
-            <span className="font-semibold">{leader.name}</span>
-            <span className="block text-xs text-cream/70">{leader.detail}</span>
-          </li>
-          {rest.map((e, i) => (
-            <li key={e.playerId} className="px-2 py-1 text-sm">
-              {i + 2}. {e.name} <span className="text-xs text-cream/60">· {e.detail}</span>
-            </li>
-          ))}
-        </ol>
+        <>
+          <div className="rounded-lg bg-brass/15 px-3 py-2">
+            <p className="text-xs font-semibold tracking-wide text-brass uppercase">Leading</p>
+            <p className="font-display text-3xl leading-tight font-bold break-words">
+              {leader.name}
+            </p>
+            <p className="text-sm text-muted-foreground">{leader.detail}</p>
+          </div>
+          {rest.length > 0 && (
+            <ol start={2} className="space-y-1">
+              {rest.map((e, i) => (
+                <li key={e.playerId} className="flex gap-2 px-1 text-sm">
+                  <span className="w-5 text-right font-display font-bold text-brass tabular-nums">
+                    {i + 2}
+                  </span>
+                  <span>
+                    {e.name} <span className="text-xs text-muted-foreground">· {e.detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -108,27 +153,24 @@ export default async function PrizesPage() {
   }
 
   return (
-    <FeltPage
-      title="Prizes"
-      intro="Current standings. These change as results come in."
-      width="max-w-2xl"
-    >
+    <FeltPage title="Prizes" intro="Current standings. These change as results come in." width="lg">
       {window && (
-        <p className="mb-4 text-sm text-cream/80">
+        <p className="mb-4 text-sm text-muted-foreground">
           Prize cycle: {day(window.startsOn)}
           {window.endsOn ? ` to ${day(addCalendarDays(window.endsOn, -1))}` : " onwards"}
         </p>
       )}
       {window?.provisional && (
-        <p
-          role="note"
-          className="mb-4 rounded-md border border-brass/60 bg-brass/15 px-3 py-2 text-sm"
-        >
-          <strong className="text-brass">Provisional.</strong> The prize cycle length isn&apos;t
-          confirmed yet, so these dates and standings are placeholders.
-        </p>
+        <Alert role="note" className="mb-4 border-brass/60 bg-brass/15 text-cream">
+          <AlertDescription className="text-cream">
+            <p>
+              <strong className="text-brass">Provisional.</strong> The prize cycle length isn&apos;t
+              confirmed yet, so these dates and standings are placeholders.
+            </p>
+          </AlertDescription>
+        </Alert>
       )}
-      <p className="mb-4 text-xs text-cream/60">
+      <p className="mb-4 text-xs text-muted-foreground">
         Most improved compares with each player&apos;s position just before the cycle started, so a
         player reactivated mid-cycle has no starting position and can&apos;t win it this cycle.
       </p>
@@ -141,6 +183,8 @@ export default async function PrizesPage() {
               blurb={c.blurb}
               empty={c.empty}
               entries={standings[c.key]}
+              Icon={c.Icon}
+              provisional={!!window?.provisional}
             />
           ))}
         </div>

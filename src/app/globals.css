@@ -12,6 +12,8 @@
  *   felt / felt-dark / felt-light  table-cloth greens
  *   cream                          body text
  *   brass / brass-dark             accents, primary actions
+ *   silver / bronze                rank 2 / rank 3 chips (rank 1 is brass)
+ *   paper                          QR code background (high contrast with the dark modules)
  *
  * shadcn semantic tokens (use these in new UI):
  *   background / foreground        felt / cream
@@ -32,6 +34,9 @@
   --color-cream: #f6efdc;
   --color-brass: #d4a93c;
   --color-brass-dark: #a8822a;
+  --color-silver: #c9ced6;
+  --color-bronze: #c0834a;
+  --color-paper: #fffdf5;
 }
 
 /* Subtle cloth texture for felt surfaces. */
@@ -148,5 +153,17 @@
 @media (width < 48rem) {
   body:has([data-tab-bar]) #main {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Respect reduced motion everywhere (pulses, spins, dialog/sheet animations, the bar TV drift). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
