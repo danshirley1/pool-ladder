@@ -47,11 +47,16 @@ export default function RootLayout({
         </a>
         <TableRail />
         <Providers>
-          <SiteHeader />
-          <main id="main" tabIndex={-1} className="outline-none">
-            {children}
-          </main>
-          <SiteFooter />
+          {/* Sticky footer by layout: the column fills the viewport (less the desktop rail inset)
+              and main grows, so the footer sits at the bottom of short pages and after the
+              content on long ones. The rail stays outside this column. */}
+          <div className="flex min-h-dvh flex-col md:[body:has([data-table-rail])_&]:min-h-[calc(100dvh-2*var(--rail))]">
+            <SiteHeader />
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">
+              {children}
+            </main>
+            <SiteFooter />
+          </div>
           <Toaster
             toastOptions={{
               classNames: {
