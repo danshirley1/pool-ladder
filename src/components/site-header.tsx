@@ -65,7 +65,7 @@ export async function SiteHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-brass/40 bg-felt-dark/90 text-cream backdrop-blur print:hidden">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-5xl 2xl:max-w-7xl items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-4">
             <Link
               href="/"

@@ -13,9 +13,9 @@ export type PageWidth = "sm" | "md" | "lg" | "xl";
 
 const WIDTHS: Record<PageWidth, string> = {
   sm: "max-w-sm",
-  md: "max-w-xl",
-  lg: "max-w-2xl",
-  xl: "max-w-3xl",
+  md: "max-w-xl 2xl:max-w-2xl",
+  lg: "max-w-2xl 2xl:max-w-3xl",
+  xl: "max-w-3xl 2xl:max-w-4xl",
 };
 
 /** Centred page column. The felt background comes from <body>. */

@@ -9,7 +9,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     <>
       <div className="border-b border-brass/30 bg-felt-dark/60">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+        <div className="mx-auto flex max-w-3xl 2xl:max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
           <span className="font-display text-sm font-bold tracking-widest text-brass uppercase">
             Staff
           </span>

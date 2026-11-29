@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** Staff pages: title plus a few card-shaped rows. */
 export default function Loading() {
   return (
-    <div role="status" className="mx-auto w-full max-w-xl space-y-3 px-4 py-6">
+    <div role="status" className="mx-auto w-full max-w-xl 2xl:max-w-2xl space-y-3 px-4 py-6">
       <span className="sr-only">Loading…</span>
       <Skeleton className="mb-3 h-9 w-40 bg-felt-light/60" />
       {[0, 1, 2].map((i) => (

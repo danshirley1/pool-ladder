@@ -42,7 +42,7 @@ export default async function WelcomePage() {
   const steps = copy.howItWorks.steps.slice(0, 3);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6 text-cream">
+    <div className="mx-auto w-full max-w-2xl px-4 2xl:max-w-3xl py-6 text-cream">
       {/* Hero */}
       <section className="felt mb-8 rounded-2xl border border-brass/40 px-5 py-8 text-center shadow-lg sm:px-8">
         <p className="text-sm font-semibold tracking-widest text-brass/90 uppercase">
