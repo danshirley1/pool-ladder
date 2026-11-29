@@ -32,6 +32,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         title="That invite isn't available"
         body="The link is broken or the invite isn't yours."
         action={{ href: "/play", label: "Start a game" }}
+        icon="blocked"
       />
     );
   }
@@ -46,7 +47,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           <QrCode
             value={confirmUrl}
             label={`QR code for ${status.partnerName} to confirm the game`}
-            size={280}
+            fluid
+            className="shadow-none"
           />
         }
       />

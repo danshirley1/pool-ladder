@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FlashNotice } from "@/components/board/flash-notice";
 import { FormError } from "@/components/felt";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { inviteWindowText, parseTable } from "@/lib/ladder/play-invite";
 import { createUserClient } from "@/lib/supabase/server";
 import { playablePartners } from "@/server/ladder/play-rules";
 import { getBoardRows } from "@/server/ladder/queries";
 import { currentUserAndPlayer } from "../join/current";
+import { initials } from "./initials";
 import { PartnerPicker } from "./partner-picker";
 import { PlayScreen } from "./shared";
 
@@ -35,18 +39,33 @@ export default async function PlayPage({
   const notice = noticeKey && Object.hasOwn(NOTICES, noticeKey) ? NOTICES[noticeKey] : null;
 
   let lists: ReturnType<typeof playablePartners> | null = null;
+  let me: { name: string; position: number } | null = null;
   try {
-    lists = playablePartners(await getBoardRows(await createUserClient()), playerId);
+    const rows = await getBoardRows(await createUserClient());
+    lists = playablePartners(rows, playerId);
+    const mine = rows.find((r) => r.playerId === playerId);
+    if (mine) me = { name: mine.displayName, position: mine.position };
   } catch (e) {
     console.error("[play] couldn't load partners", e);
   }
 
   return (
     <PlayScreen title="Who are you playing?" table={table}>
-      {notice && (
-        <p role="status" className="rounded-xl border border-brass/60 bg-brass/15 px-4 py-3">
-          {notice}
-        </p>
+      {notice && <FlashNotice message={notice} />}
+      {me && (
+        <div className="flex items-center gap-3 rounded-xl border border-brass/30 bg-felt-dark/60 p-3">
+          <Avatar size="lg" className="size-11">
+            <AvatarFallback className="bg-brass font-display text-base font-bold text-felt-dark">
+              {initials(me.name)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="text-xs tracking-wide text-muted-foreground uppercase">Playing as</p>
+            <p className="truncate font-semibold">
+              {me.name} <span className="font-display text-brass tabular-nums">#{me.position}</span>
+            </p>
+          </div>
+        </div>
       )}
       <p className="text-cream/85">
         Pick your opponent. You&apos;ll get a QR code to show them; they scan it and confirm within{" "}
@@ -57,9 +76,11 @@ export default async function PlayPage({
       ) : (
         <>
           {lists.partners.length === 0 ? (
-            <p className="rounded-xl border border-cream/20 p-4 text-cream/80">
-              Nobody near you on the ladder can play right now.
-            </p>
+            <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
+              <EmptyDescription className="text-cream/80">
+                Nobody near you on the ladder can play right now.
+              </EmptyDescription>
+            </Empty>
           ) : (
             <PartnerPicker
               table={table}
@@ -72,7 +93,7 @@ export default async function PlayPage({
           )}
           {lists.alreadySet.length > 0 && (
             <section aria-labelledby="already" className="flex flex-col gap-2">
-              <h2 id="already" className="text-lg font-semibold text-brass">
+              <h2 id="already" className="font-display text-xl font-bold tracking-wide text-brass">
                 Already set up — report the result
               </h2>
               <ul className="flex flex-col gap-2">
@@ -80,9 +101,9 @@ export default async function PlayPage({
                   <li key={p.playerId}>
                     <Link
                       href={`/report?opponent=${encodeURIComponent(p.playerId)}`}
-                      className="flex min-h-14 items-center gap-4 rounded-xl border border-cream/20 px-4 hover:bg-felt-light focus-visible:outline-4 focus-visible:outline-cream"
+                      className="flex min-h-14 items-center gap-4 rounded-xl border border-cream/20 bg-felt-dark/40 px-4 hover:bg-felt-light/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
-                      <span className="w-12 text-right font-bold text-brass tabular-nums">
+                      <span className="w-12 text-right font-display text-lg font-bold text-brass tabular-nums">
                         #{p.position}
                       </span>
                       <span className="flex-1 font-semibold">{p.displayName}</span>
@@ -95,7 +116,7 @@ export default async function PlayPage({
           )}
         </>
       )}
-      <p className="text-sm text-cream/60">Playing someone without a login? Ask staff.</p>
+      <p className="text-sm text-muted-foreground">Playing someone without a login? Ask staff.</p>
     </PlayScreen>
   );
 }

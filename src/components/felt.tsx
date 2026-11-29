@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup as UiRadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 /** Page width presets: sm for forms, md for lists, lg for reading pages. */
 export type PageWidth = "sm" | "md" | "lg";
@@ -122,7 +123,11 @@ export function SelectField({
   );
 }
 
-/** A visible group of radio options with a legend, shown as segmented pill cards. */
+/**
+ * A visible group of radio options with a legend, shown as segmented cards. Radix RadioGroup: it
+ * renders a hidden native input per option when `name` is set, so the value submits with the form
+ * and `required` still blocks an empty submit.
+ */
 export function RadioGroup({
   legend,
   name,
@@ -134,27 +139,33 @@ export function RadioGroup({
   options: { value: string; label: string }[];
   defaultValue?: string;
 }) {
+  const legendId = `${name}-legend`;
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-cream">{legend}</legend>
-      <div className="mt-1.5 flex flex-wrap gap-2">
-        {options.map((o) => (
-          <label
-            key={o.value}
-            className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-input bg-felt-dark px-4 py-2 text-sm transition-colors hover:border-brass/70 has-[:checked]:border-brass has-[:checked]:bg-brass/20 has-[:checked]:text-brass has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
-          >
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              defaultChecked={defaultValue === o.value}
-              required
-              className="accent-brass outline-none"
-            />
-            <span>{o.label}</span>
-          </label>
-        ))}
-      </div>
+      <legend id={legendId} className="text-sm font-medium text-cream">
+        {legend}
+      </legend>
+      <UiRadioGroup
+        name={name}
+        required
+        defaultValue={defaultValue}
+        aria-labelledby={legendId}
+        className="mt-1.5 flex flex-wrap gap-2"
+      >
+        {options.map((o) => {
+          const id = `${name}-${o.value}`;
+          return (
+            <label
+              key={o.value}
+              htmlFor={id}
+              className="flex min-h-12 flex-1 cursor-pointer items-center gap-2.5 rounded-xl border border-input bg-felt-dark px-4 py-2 text-sm font-medium transition-colors hover:border-brass/70 has-data-checked:border-brass has-data-checked:bg-brass/20 has-data-checked:text-brass has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            >
+              <RadioGroupItem id={id} value={o.value} className="border-brass/60" />
+              <span>{o.label}</span>
+            </label>
+          );
+        })}
+      </UiRadioGroup>
     </fieldset>
   );
 }

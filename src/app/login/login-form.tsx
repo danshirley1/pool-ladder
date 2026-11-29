@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail } from "lucide-react";
 import { useActionState } from "react";
 import { Field, FormError, FormStatus, SubmitButton } from "@/components/felt";
 import { sendMagicLink, type LoginState } from "./actions";
@@ -11,9 +12,15 @@ export function LoginForm({ next, linkFailed }: { next: string | null; linkFaile
 
   if (state.status === "sent") {
     return (
-      <FormStatus title="Check your email">
-        We sent a login link to <strong>{state.email}</strong>. Open it on this device to log in.
-      </FormStatus>
+      <div className="flex flex-col items-center gap-3 text-center">
+        <span className="flex size-14 items-center justify-center rounded-full bg-brass/15 text-brass">
+          <Mail aria-hidden className="size-7" />
+        </span>
+        <FormStatus title="Check your email">
+          We sent a login link to <strong className="break-all">{state.email}</strong>. Open it on
+          this device to log in.
+        </FormStatus>
+      </div>
     );
   }
 

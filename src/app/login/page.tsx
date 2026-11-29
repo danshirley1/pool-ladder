@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FeltPage } from "@/components/felt";
+import { Card } from "@/components/ui/card";
 import { safeNext } from "@/lib/auth/safe-next";
 import { LoginForm } from "./login-form";
 
@@ -16,7 +17,9 @@ export default async function LoginPage({
 
   return (
     <FeltPage title="Log in" intro="We'll email you a link. No password needed.">
-      <LoginForm next={next} linkFailed={linkFailed} />
+      <Card className="border border-brass/30 bg-felt-dark/70 px-5 py-6 ring-0">
+        <LoginForm next={next} linkFailed={linkFailed} />
+      </Card>
     </FeltPage>
   );
 }

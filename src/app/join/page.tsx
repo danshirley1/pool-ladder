@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { FeltPage } from "@/components/felt";
+import { Card } from "@/components/ui/card";
 import { safeNext } from "@/lib/auth/safe-next";
 import { currentUserAndPlayer } from "./current";
 import { JoinForm } from "./join-form";
@@ -26,7 +27,9 @@ export default async function JoinPage({
       title="Join the ladder"
       intro="New players start at the bottom. Challenge your way up."
     >
-      <JoinForm next={next} />
+      <Card className="border border-brass/30 bg-felt-dark/70 px-5 py-6 ring-0">
+        <JoinForm next={next} />
+      </Card>
     </FeltPage>
   );
 }

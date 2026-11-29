@@ -32,6 +32,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ token:
           title="That QR code isn't valid"
           body="Ask the other player to show it again, or start a game yourself."
           action={{ href: "/play", label: "Start a game" }}
+          icon="blocked"
         />
       );
     case "own":
@@ -39,6 +40,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ token:
         <PlayMessage
           title="That's your own invite"
           body={`You can't confirm your own invite — show it to ${view.partnerName}.`}
+          icon="info"
         />
       );
     case "other":
@@ -47,6 +49,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ token:
           title="Not for you"
           body="This invite is for someone else."
           action={{ href: "/play", label: "Start your own game" }}
+          icon="blocked"
         />
       );
   }
@@ -79,6 +82,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ token:
         title="This invite has expired"
         body={`Ask ${s.inviterName} to start again.`}
         action={{ href: "/play", label: "Start a game" }}
+        icon="expired"
       />
     );
   }
@@ -88,6 +92,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ token:
         title="This invite was cancelled"
         body={`Ask ${s.inviterName} to start again.`}
         action={{ href: "/play", label: "Start a game" }}
+        icon="blocked"
       />
     );
   }

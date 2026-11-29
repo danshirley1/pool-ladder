@@ -29,7 +29,7 @@ export default async function PlayPrintPage({
 
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-white text-black print:static">
-      <style>{`@media print { @page { margin: 12mm } header, nav { display: none !important } .card { break-inside: avoid; page-break-inside: avoid } }`}</style>
+      <style>{`@media print { @page { margin: 12mm } header, nav, [data-tab-bar] { display: none !important } body { background: #fff !important } .card { break-inside: avoid; page-break-inside: avoid } }`}</style>
       <p className="p-4 text-sm text-neutral-600 print:hidden">
         Print this page (Ctrl/Cmd+P). Add <code>?tables=4</code> to the address for one card per
         table.
@@ -40,13 +40,25 @@ export default async function PlayPrintPage({
             key={c.url}
             className="card flex flex-col items-center gap-4 rounded-2xl border-4 border-black p-8 text-center"
           >
-            <p className="text-lg font-semibold tracking-widest uppercase">{copy.club}</p>
-            <h1 className="text-5xl font-black">Scan to play</h1>
-            {c.table && <p className="text-3xl font-bold">Table {c.table}</p>}
+            <div className="w-full border-b-2 border-black pb-3">
+              <p className="font-display text-2xl font-bold tracking-widest uppercase">
+                {copy.club}
+              </p>
+              <p className="text-sm font-semibold tracking-wide uppercase">8-ball ladder</p>
+            </div>
+            <h1 className="font-display text-6xl font-bold tracking-wide uppercase">
+              Scan to play
+            </h1>
+            {c.table && (
+              <p className="rounded-full border-4 border-black px-5 py-1 font-display text-3xl font-bold">
+                Table {c.table}
+              </p>
+            )}
             <QrCode
               value={c.url}
               label={`QR code to start a ladder game${c.table ? ` at table ${c.table}` : ""}`}
-              size={300}
+              size={320}
+              className="shadow-none ring-2 ring-black"
             />
             <ol className="mx-auto max-w-md list-decimal space-y-1 pl-6 text-left text-lg">
               <li>Scan with your phone camera and log in (first time: add your name).</li>
