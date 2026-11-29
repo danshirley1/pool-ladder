@@ -19,7 +19,7 @@ export function PlayScreen({
 }) {
   return (
     <div className="felt min-h-screen bg-felt text-cream">
-      <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
+      <div className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
         <div>
           {table && (
             <p className="mb-1 inline-block rounded-full bg-brass/20 px-3 py-1 text-sm font-semibold text-brass">
@@ -29,7 +29,7 @@ export function PlayScreen({
           <h1 className="text-3xl leading-tight font-bold text-brass">{title}</h1>
         </div>
         {children}
-      </main>
+      </div>
     </div>
   );
 }

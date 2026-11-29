@@ -31,7 +31,7 @@ export default async function BoardPage({
 
   return (
     <div className="felt min-h-screen bg-felt text-cream">
-      <main className="mx-auto max-w-xl px-4 py-6">
+      <div className="mx-auto max-w-xl px-4 py-6">
         {notice && (
           <p
             role="status"
@@ -48,7 +48,7 @@ export default async function BoardPage({
             Could not load the board: {loadError}
           </p>
         )}
-      </main>
+      </div>
     </div>
   );
 }
