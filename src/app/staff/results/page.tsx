@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { FlashNotice } from "@/components/board/flash-notice";
-import { FeltPage, FormError } from "@/components/felt";
-import { Badge } from "@/components/ui/badge";
+import { FeltPage, FeltSection, FormError, SectionEmpty } from "@/components/felt";
 import { Button } from "@/components/ui/button";
 import { createUserClient } from "@/lib/supabase/server";
 import { getLatestSettledMatchId, getResults, getStaffQueue } from "@/server/ladder/queries";
@@ -17,7 +16,6 @@ import {
   type ResultStatus,
 } from "@/server/ladder/results";
 import { reviseBlock } from "@/server/ladder/revise";
-import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { ResultList } from "../../results/result-list";
 import { toQueueRows, type QueueRow } from "@/server/ladder/queue";
 import { staffPageGuard } from "../guard";
@@ -116,40 +114,24 @@ export default async function StaffResultsPage({
           Enter a result
         </Link>
       </Button>
-      <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold tracking-wide text-brass">
-        Waiting or disputed
-        {rows && rows.length > 0 && (
-          <Badge variant="secondary" className="font-sans">
-            {rows.length}
-          </Badge>
+      <FeltSection id="waiting-or-disputed" title="Waiting or disputed" count={rows?.length}>
+        {rows ? (
+          <QueueList rows={rows} />
+        ) : (
+          <FormError>Couldn&apos;t load the queue. Try again in a moment.</FormError>
         )}
-      </h2>
-      {rows ? (
-        <QueueList rows={rows} />
-      ) : (
-        <FormError>Couldn&apos;t load the queue. Try again in a moment.</FormError>
-      )}
+      </FeltSection>
 
-      <section aria-labelledby="settled-results" className="mt-10">
-        <h2
-          id="settled-results"
-          className="mb-1 font-display text-xl font-bold tracking-wide text-brass"
-        >
-          Results
-        </h2>
-        <p className="mb-3 text-sm text-muted-foreground">
-          Confirmed, conceded and void results, newest first. A voided result can be adjusted, which
-          puts it back as confirmed and applies it to the current board. Only the most recent
-          confirmed or conceded result can be adjusted or voided.
-        </p>
+      <FeltSection
+        id="settled-results"
+        title="Results"
+        className="mt-10"
+        intro="Confirmed, conceded and void results, newest first. A voided result can be adjusted, which puts it back as confirmed and applies it to the current board. Only the most recent confirmed or conceded result can be adjusted or voided."
+      >
         {!settled ? (
           <FormError>Couldn&apos;t load results. Try again in a moment.</FormError>
         ) : settled.length === 0 ? (
-          <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
-            <EmptyDescription className="text-cream/80">
-              {before ? "No older results." : "No settled results yet."}
-            </EmptyDescription>
-          </Empty>
+          <SectionEmpty>{before ? "No older results." : "No settled results yet."}</SectionEmpty>
         ) : (
           <ResultList
             rows={settled.map((r) => ({ ...toResultRow(r), redacted: false as const }))}
@@ -157,7 +139,7 @@ export default async function StaffResultsPage({
           />
         )}
         {(next || before) && (
-          <nav aria-label="More results" className="mt-4 flex justify-between gap-2">
+          <nav aria-label="More results" className="mt-1 flex justify-between gap-2">
             {before ? (
               <Button asChild variant="outline">
                 <Link href={staffResultsHref()}>← Newest</Link>
@@ -172,7 +154,7 @@ export default async function StaffResultsPage({
             )}
           </nav>
         )}
-      </section>
+      </FeltSection>
     </FeltPage>
   );
 }

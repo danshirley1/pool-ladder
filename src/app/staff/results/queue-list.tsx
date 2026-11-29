@@ -2,11 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { ConfirmDialog } from "@/components/board/confirm-dialog";
-import { FormError } from "@/components/felt";
+import { FormError, SectionEmpty } from "@/components/felt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import type { QueueRow } from "@/server/ladder/queue";
 import { staffConfirmAction, staffVoidAction, type StaffFormState } from "./actions";
@@ -24,7 +23,7 @@ function QueueCard({ r }: { r: QueueRow }) {
     <li>
       <Card
         className={cn(
-          "gap-3 border bg-felt-dark/70 px-4 ring-0",
+          "gap-3 border bg-felt-dark/40 px-4 ring-0",
           disputed ? "border-destructive/50" : "border-brass/40",
         )}
       >
@@ -100,11 +99,7 @@ function QueueCard({ r }: { r: QueueRow }) {
 
 export function QueueList({ rows }: { rows: QueueRow[] }) {
   if (rows.length === 0) {
-    return (
-      <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
-        <EmptyDescription className="text-cream/80">Nothing waiting.</EmptyDescription>
-      </Empty>
-    );
+    return <SectionEmpty>Nothing waiting.</SectionEmpty>;
   }
   return (
     <ul className="space-y-3">

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { FeltPage, FormError } from "@/components/felt";
+import { FeltPage, FeltSection, FormError, SectionEmpty } from "@/components/felt";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Empty, EmptyDescription } from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -46,26 +45,11 @@ export default async function StaffPlayersPage() {
         <AddPlayerForm />
       </Card>
 
-      <section aria-labelledby="all-players">
-        <h2
-          id="all-players"
-          className="mb-2 flex items-center gap-2 font-display text-xl font-bold tracking-wide text-brass"
-        >
-          Everyone
-          {rows && (
-            <Badge variant="secondary" className="font-sans">
-              {rows.length}
-            </Badge>
-          )}
-        </h2>
+      <FeltSection id="all-players" title="Everyone" count={rows?.length}>
         {!rows ? (
           <FormError>Couldn&apos;t load players. Try again in a moment.</FormError>
         ) : rows.length === 0 ? (
-          <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
-            <EmptyDescription className="text-cream/80">
-              Nobody on the ladder yet. Add a managed player above.
-            </EmptyDescription>
-          </Empty>
+          <SectionEmpty>Nobody on the ladder yet. Add a managed player above.</SectionEmpty>
         ) : (
           <>
             {/* Phones: one card per player. */}
@@ -106,7 +90,8 @@ export default async function StaffPlayersPage() {
             </ul>
 
             {/* md and up: a table. */}
-            <Card className="hidden overflow-hidden bg-felt-dark/60 py-0 ring-brass/30 md:flex">
+            {/* Not a Card: it already sits inside the section box. */}
+            <div className="hidden overflow-hidden rounded-lg border border-cream/10 bg-felt-dark/40 md:block">
               <Table>
                 <caption className="sr-only">All players, including inactive ones</caption>
                 <TableHeader>
@@ -154,14 +139,14 @@ export default async function StaffPlayersPage() {
                   ))}
                 </TableBody>
               </Table>
-            </Card>
+            </div>
           </>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
           Inactive players keep their place but are hidden from the board and can&apos;t be
           challenged. Removing a player completely isn&apos;t possible yet.
         </p>
-      </section>
+      </FeltSection>
     </FeltPage>
   );
 }

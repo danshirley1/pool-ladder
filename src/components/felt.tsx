@@ -2,6 +2,7 @@ import { ChevronDown, Loader2 } from "lucide-react";
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -196,5 +197,68 @@ export function FormStatus({ title, children }: { title: string; children: React
       <AlertTitle className="font-semibold text-brass">{title}</AlertTitle>
       <AlertDescription className="text-cream">{children}</AlertDescription>
     </Alert>
+  );
+}
+
+/** Item cards inside a FeltSection: quieter than the section box around them. */
+export const SECTION_ITEM = "border border-cream/10 bg-felt-dark/40 px-4 ring-0";
+/** An item that wants attention (respond, report, withdraw), still quieter than its section. */
+export const SECTION_ITEM_ACTION = "gap-3 border border-brass/40 bg-felt-dark/40 px-4 ring-0";
+
+/**
+ * A labelled section as one felt box: the brass heading (plus optional count badge and intro) and
+ * the body sit inside. Put item cards inside as children; an empty body is just SectionEmpty, with
+ * no second bordered box.
+ */
+export function FeltSection({
+  id,
+  title,
+  count,
+  intro,
+  children,
+  className,
+}: {
+  id: string;
+  title: ReactNode;
+  /** Shown as a badge when above zero. */
+  count?: number;
+  intro?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className={cn(
+        "flex flex-col gap-3 rounded-xl border border-brass/30 bg-felt-dark/70 p-4 text-cream",
+        className,
+      )}
+    >
+      <div className="space-y-1">
+        <h2
+          id={id}
+          className="flex items-center gap-2 font-display text-xl font-bold tracking-wide text-brass"
+        >
+          {title}
+          {count !== undefined && count > 0 && (
+            <Badge variant="secondary" className="font-sans">
+              {count}
+            </Badge>
+          )}
+        </h2>
+        {intro && <div className="text-sm text-muted-foreground">{intro}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Empty body of a FeltSection: quiet copy and an optional action, no extra border. */
+export function SectionEmpty({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <p className="text-sm text-muted-foreground">{children}</p>
+      {action}
+    </div>
   );
 }

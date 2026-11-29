@@ -3,11 +3,16 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ConfirmDialog } from "@/components/board/confirm-dialog";
-import { FormError } from "@/components/felt";
+import {
+  FeltSection,
+  FormError,
+  SECTION_ITEM,
+  SECTION_ITEM_ACTION,
+  SectionEmpty,
+} from "@/components/felt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import type { MatchView } from "@/server/ladder/matches";
 import { confirmMatch, disputeMatch, type MatchActionState } from "./actions";
@@ -53,7 +58,7 @@ function RespondCard({ m }: { m: MatchView }) {
 
   return (
     <li>
-      <Card className="gap-3 border border-brass/40 bg-felt-dark/70 px-4 ring-0">
+      <Card className={SECTION_ITEM_ACTION}>
         <Summary m={m} />
         {confirmState.error && <FormError>{confirmState.error}</FormError>}
         <div className="flex gap-2">
@@ -92,6 +97,7 @@ function RespondCard({ m }: { m: MatchView }) {
   );
 }
 
+/** One section box; the heading id is derived from the title. */
 function Section({
   title,
   empty,
@@ -105,31 +111,16 @@ function Section({
 }) {
   const id = title.toLowerCase().replace(/\s+/g, "-");
   return (
-    <section aria-labelledby={id} className="space-y-2">
-      <h2
-        id={id}
-        className="flex items-center gap-2 font-display text-xl font-bold tracking-wide text-brass"
-      >
-        {title}
-        {count > 0 && (
-          <Badge variant="secondary" className="font-sans">
-            {count}
-          </Badge>
-        )}
-      </h2>
+    <FeltSection id={id} title={title} count={count}>
       {count === 0 ? empty : children}
-    </section>
+    </FeltSection>
   );
-}
-
-function QuietEmpty({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 function MatchCard({ m }: { m: MatchView }) {
   return (
     <li>
-      <Card className="border border-cream/10 bg-felt-dark/40 px-4 ring-0" size="sm">
+      <Card className={SECTION_ITEM} size="sm">
         <Summary m={m} />
       </Card>
     </li>
@@ -142,16 +133,15 @@ export function WaitingForYouSection({ waitingForYou }: { waitingForYou: MatchVi
       title="Waiting for you"
       count={waitingForYou.length}
       empty={
-        <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
-          <EmptyDescription className="text-cream/80">
-            Nothing waiting. Go and play someone.
-          </EmptyDescription>
-          <EmptyContent>
+        <SectionEmpty
+          action={
             <Button asChild>
               <Link href="/play">Play</Link>
             </Button>
-          </EmptyContent>
-        </Empty>
+          }
+        >
+          Nothing waiting. Go and play someone.
+        </SectionEmpty>
       }
     >
       <ul className="space-y-3">
@@ -167,7 +157,7 @@ export function WaitingForThemSection({ waitingForThem }: { waitingForThem: Matc
   return (
     <Section
       title="Waiting for them"
-      empty={<QuietEmpty>No results waiting on your opponents.</QuietEmpty>}
+      empty={<SectionEmpty>No results waiting on your opponents.</SectionEmpty>}
       count={waitingForThem.length}
     >
       <ul className="space-y-2">
@@ -181,7 +171,11 @@ export function WaitingForThemSection({ waitingForThem }: { waitingForThem: Matc
 
 export function DoneSection({ recent }: { recent: MatchView[] }) {
   return (
-    <Section title="Done" empty={<QuietEmpty>No results yet.</QuietEmpty>} count={recent.length}>
+    <Section
+      title="Done"
+      empty={<SectionEmpty>No results yet.</SectionEmpty>}
+      count={recent.length}
+    >
       <ul className="space-y-2">
         {recent.map((m) => (
           <MatchCard key={m.matchId} m={m} />

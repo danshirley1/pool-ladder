@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ConfirmDialog } from "@/components/board/confirm-dialog";
+import { FeltSection, SECTION_ITEM, SECTION_ITEM_ACTION, SectionEmpty } from "@/components/felt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import type { ChallengeView } from "@/server/ladder/challenges-view";
 import { withdrawChallengeAction, type WithdrawState } from "./actions";
@@ -39,14 +39,12 @@ function Meta({ c }: { c: ChallengeView }) {
   );
 }
 
-const openCard = "gap-3 border border-brass/40 bg-felt-dark/70 px-4 ring-0";
-
 function WithdrawCard({ c }: { c: ChallengeView }) {
   const [state, action, pending] = useActionState(withdrawChallengeAction, initial);
   const [ask, setAsk] = useState(false);
   return (
     <li>
-      <Card className={openCard}>
+      <Card className={SECTION_ITEM_ACTION}>
         <p className="font-semibold">
           You challenged <span className="text-brass">{c.otherName}</span>
         </p>
@@ -80,11 +78,12 @@ function WithdrawCard({ c }: { c: ChallengeView }) {
   );
 }
 
+/** One section box; the heading id is derived from the title. */
 function Section({
   title,
   empty,
-  count,
   children,
+  count,
 }: {
   title: string;
   empty: React.ReactNode;
@@ -93,38 +92,23 @@ function Section({
 }) {
   const id = title.toLowerCase().replace(/\s+/g, "-");
   return (
-    <section aria-labelledby={id} className="space-y-2">
-      <h2
-        id={id}
-        className="flex items-center gap-2 font-display text-xl font-bold tracking-wide text-brass"
-      >
-        {title}
-        {count > 0 && (
-          <Badge variant="secondary" className="font-sans">
-            {count}
-          </Badge>
-        )}
-      </h2>
+    <FeltSection id={id} title={title} count={count}>
       {count === 0 ? empty : children}
-    </section>
+    </FeltSection>
   );
-}
-
-function QuietEmpty({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 export function ChallengedYouSection({ challengedYou }: { challengedYou: ChallengeView[] }) {
   return (
     <Section
       title="Challenged you"
-      empty={<QuietEmpty>Nobody has challenged you.</QuietEmpty>}
+      empty={<SectionEmpty>Nobody has challenged you.</SectionEmpty>}
       count={challengedYou.length}
     >
       <ul className="space-y-3">
         {challengedYou.map((c) => (
           <li key={c.challengeId}>
-            <Card className={openCard}>
+            <Card className={SECTION_ITEM_ACTION}>
               <p className="font-semibold">
                 <span className="text-brass">{c.otherName}</span> challenged you
               </p>
@@ -149,16 +133,15 @@ export function YouChallengedSection({ youChallenged }: { youChallenged: Challen
     <Section
       title="You challenged"
       empty={
-        <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
-          <EmptyDescription className="text-cream/80">
-            No open challenges. Challenge someone from the board.
-          </EmptyDescription>
-          <EmptyContent>
+        <SectionEmpty
+          action={
             <Button asChild variant="outline">
               <Link href="/board">Go to the board</Link>
             </Button>
-          </EmptyContent>
-        </Empty>
+          }
+        >
+          No open challenges. Challenge someone from the board.
+        </SectionEmpty>
       }
       count={youChallenged.length}
     >
@@ -175,13 +158,13 @@ export function RecentChallengesSection({ recent }: { recent: ChallengeView[] })
   return (
     <Section
       title="Recent"
-      empty={<QuietEmpty>No past challenges yet.</QuietEmpty>}
+      empty={<SectionEmpty>No past challenges yet.</SectionEmpty>}
       count={recent.length}
     >
       <ul className="space-y-2">
         {recent.map((c) => (
           <li key={c.challengeId}>
-            <Card size="sm" className="border border-cream/10 bg-felt-dark/40 px-4 ring-0">
+            <Card size="sm" className={SECTION_ITEM}>
               <p>
                 {c.iChallenged ? "You challenged " : ""}
                 <span className="font-medium">{c.otherName}</span>

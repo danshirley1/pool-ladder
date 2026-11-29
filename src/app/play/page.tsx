@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FlashNotice } from "@/components/board/flash-notice";
-import { FormError } from "@/components/felt";
+import { FeltSection, FormError } from "@/components/felt";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { inviteWindowText, parseTable } from "@/lib/ladder/play-invite";
@@ -92,10 +92,7 @@ export default async function PlayPage({
             />
           )}
           {lists.alreadySet.length > 0 && (
-            <section aria-labelledby="already" className="flex flex-col gap-2">
-              <h2 id="already" className="font-display text-xl font-bold tracking-wide text-brass">
-                Already set up — report the result
-              </h2>
+            <FeltSection id="already" title="Already set up — report the result">
               <ul className="flex flex-col gap-2">
                 {lists.alreadySet.map((p) => (
                   <li key={p.playerId}>
@@ -112,7 +109,7 @@ export default async function PlayPage({
                   </li>
                 ))}
               </ul>
-            </section>
+            </FeltSection>
           )}
         </>
       )}
