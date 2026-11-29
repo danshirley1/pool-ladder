@@ -26,7 +26,7 @@ export default function NotFound() {
         That page has gone in the pocket. Head back to the board.
       </p>
       <Button asChild size="lg" className="mt-6 w-full">
-        <Link href="/">Back to the board</Link>
+        <Link href="/board">Back to the board</Link>
       </Button>
     </div>
   );

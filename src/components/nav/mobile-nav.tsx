@@ -73,7 +73,7 @@ export function MobileMenu({ email, onLadder, waiting, challenged, isStaff }: Na
           </SheetDescription>
         </SheetHeader>
         <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto px-4">
-          {item("/", "Board")}
+          {item("/board", "Board")}
           {email && onLadder && (
             <>
               {item("/play", "Play")}
@@ -145,7 +145,7 @@ export function MobileTabBar({ waiting }: { waiting: number }) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-brass/40 bg-felt-dark/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
     >
       <div className="mx-auto flex max-w-md items-stretch">
-        <Link href="/" aria-current={current("/")} className={tab}>
+        <Link href="/board" aria-current={current("/board")} className={tab}>
           <LayoutList aria-hidden className="size-5" />
           Board
         </Link>

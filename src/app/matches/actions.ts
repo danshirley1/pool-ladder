@@ -30,7 +30,7 @@ async function respond(
     return { error: ladderErrorMessage(e) };
   }
   revalidatePath("/matches");
-  revalidatePath("/");
+  revalidatePath("/board");
   redirect(`/matches?notice=${notice}`);
 }
 

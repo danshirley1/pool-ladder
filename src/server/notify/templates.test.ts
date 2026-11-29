@@ -17,12 +17,12 @@ const base: TemplateContext = {
 const CTA_PATH: Record<string, string> = {
   result_confirm_request: "/matches",
   result_confirm_reminder: "/matches",
-  result_auto_conceded: "/",
+  result_auto_conceded: "/board",
   challenge_received: "/matches",
   challenge_reminder: "/matches",
-  challenge_forfeited: "/",
-  slip_warning: "/",
-  slipped: "/",
+  challenge_forfeited: "/board",
+  slip_warning: "/board",
+  slipped: "/board",
 };
 
 describe("renderNotification", () => {

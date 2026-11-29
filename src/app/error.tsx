@@ -26,7 +26,7 @@ export default function ErrorPage({
           Try again
         </Button>
         <Button asChild size="lg" variant="outline">
-          <Link href="/">Back to the board</Link>
+          <Link href="/board">Back to the board</Link>
         </Button>
       </div>
     </div>

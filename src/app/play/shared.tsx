@@ -65,12 +65,12 @@ export function PlayMessage({
           {body}
         </p>
         <Button asChild size="lg" className={bigButton}>
-          <Link href={action?.href ?? "/"}>{action?.label ?? "Back to the board"}</Link>
+          <Link href={action?.href ?? "/board"}>{action?.label ?? "Back to the board"}</Link>
         </Button>
       </Card>
       {action && (
         <Link
-          href="/"
+          href="/board"
           className="self-center rounded-md text-sm text-brass underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           Back to the board

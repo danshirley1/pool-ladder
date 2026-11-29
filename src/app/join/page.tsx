@@ -20,7 +20,7 @@ export default async function JoinPage({
     const self = next ? `/join?next=${encodeURIComponent(next)}` : "/join";
     redirect(`/login?next=${encodeURIComponent(self)}`);
   }
-  if (playerId) redirect(next ?? "/?notice=already_on_ladder");
+  if (playerId) redirect(next ?? "/board?notice=already_on_ladder");
 
   return (
     <FeltPage

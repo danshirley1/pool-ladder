@@ -69,7 +69,7 @@ export default async function MatchesPage({
       intro={
         <>
           Challenge players from the{" "}
-          <Link href="/" className="text-brass underline">
+          <Link href="/board" className="text-brass underline">
             board
           </Link>
           .

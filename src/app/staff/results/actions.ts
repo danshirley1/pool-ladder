@@ -28,7 +28,7 @@ function logUnexpected(where: string, e: unknown) {
 }
 
 function revalidateResults() {
-  for (const p of ["/", "/results", "/matches", "/staff/results"]) revalidatePath(p);
+  for (const p of ["/board", "/results", "/matches", "/staff/results"]) revalidatePath(p);
 }
 
 /** Staff enter a result for any two players; it applies immediately. */

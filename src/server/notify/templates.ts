@@ -118,7 +118,7 @@ export function renderNotification(
         lines: [
           `The result ${other} reported wasn't confirmed or disputed in time, so it now counts. ${outcome}`.trim(),
         ],
-        cta: { label: "See the board", path: "/" },
+        cta: { label: "See the board", path: "/board" },
       };
       break;
     case "challenge_received":
@@ -145,7 +145,7 @@ export function renderNotification(
       d = {
         subject: `Your challenge with ${other} was forfeited`,
         lines: [`The challenge between you and ${other} wasn't played in time and was forfeited.`],
-        cta: { label: "See the board", path: "/" },
+        cta: { label: "See the board", path: "/board" },
       };
       break;
     case "slip_warning":
@@ -154,7 +154,7 @@ export function renderNotification(
         lines: [
           "You haven't played a ladder match for a while. Play one soon to avoid slipping down the board.",
         ],
-        cta: { label: "Find someone to challenge", path: "/" },
+        cta: { label: "Find someone to challenge", path: "/board" },
       };
       break;
     case "slipped":
@@ -166,7 +166,7 @@ export function renderNotification(
             : "You hadn't played for a while, so you've slipped down the board.",
           "Play a match to start climbing again.",
         ],
-        cta: { label: "See the board", path: "/" },
+        cta: { label: "See the board", path: "/board" },
       };
       break;
     default:

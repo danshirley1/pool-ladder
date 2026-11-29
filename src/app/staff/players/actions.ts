@@ -29,7 +29,7 @@ export async function addPlayerAction(
     return { error: ladderErrorMessage(e), added: null };
   }
   revalidatePath("/staff/players");
-  revalidatePath("/");
+  revalidatePath("/board");
   return { error: null, added: parsed.data.displayName };
 }
 
@@ -54,6 +54,6 @@ export async function toggleActiveAction(
     return { error: ladderErrorMessage(e) };
   }
   revalidatePath("/staff/players");
-  revalidatePath("/");
+  revalidatePath("/board");
   return { error: null };
 }

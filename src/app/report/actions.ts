@@ -29,5 +29,5 @@ export async function reportAction(_prev: ReportState, formData: FormData): Prom
     }
     return { error: ladderErrorMessage(e), values };
   }
-  redirect("/?notice=result_reported");
+  redirect("/board?notice=result_reported");
 }

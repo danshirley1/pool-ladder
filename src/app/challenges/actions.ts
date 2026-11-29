@@ -26,7 +26,7 @@ export async function issueChallengeAction(
     logUnexpected("[challenges] issueChallenge failed", e);
     return { error: ladderErrorMessage(e), sent: false };
   }
-  revalidatePath("/");
+  revalidatePath("/board");
   revalidatePath("/matches");
   return { error: null, sent: true };
 }
@@ -44,7 +44,7 @@ export async function withdrawChallengeAction(
     logUnexpected("[challenges] withdrawChallenge failed", e);
     return { error: ladderErrorMessage(e) };
   }
-  revalidatePath("/");
+  revalidatePath("/board");
   revalidatePath("/matches");
   redirect("/matches?notice=challenge_withdrawn");
 }

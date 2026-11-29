@@ -99,7 +99,7 @@ export default function HowItWorksPage() {
           <Link href="/join">Join the ladder</Link>
         </Button>
         <Button asChild size="lg" variant="outline">
-          <Link href="/">See the board</Link>
+          <Link href="/board">See the board</Link>
         </Button>
       </nav>
     </FeltPage>

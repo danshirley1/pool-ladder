@@ -155,7 +155,7 @@ export function YouChallengedSection({ youChallenged }: { youChallenged: Challen
           </EmptyDescription>
           <EmptyContent>
             <Button asChild variant="outline">
-              <Link href="/">Go to the board</Link>
+              <Link href="/board">Go to the board</Link>
             </Button>
           </EmptyContent>
         </Empty>

@@ -45,7 +45,7 @@ export default async function ReportPage({
           </EmptyDescription>
           <EmptyContent>
             <Button asChild variant="outline">
-              <Link href="/">Back to the board</Link>
+              <Link href="/board">Back to the board</Link>
             </Button>
           </EmptyContent>
         </Empty>

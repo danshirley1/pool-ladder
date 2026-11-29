@@ -55,7 +55,7 @@ export async function confirmInviteAction(
     logUnexpected("[play] confirmInvite failed", e);
     return { error: ladderErrorMessage(e) };
   }
-  revalidatePath("/");
+  revalidatePath("/board");
   revalidatePath("/matches");
   redirect(`/play/confirm/${encodeURIComponent(t)}`);
 }

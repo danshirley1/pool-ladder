@@ -50,5 +50,5 @@ export async function joinAction(_prev: JoinState, formData: FormData): Promise<
     redirect(`/login?next=${encodeURIComponent(self)}`);
   }
   if (next) redirect(next);
-  redirect(outcome === "already" ? "/?notice=already_on_ladder" : "/?notice=joined");
+  redirect(outcome === "already" ? "/board?notice=already_on_ladder" : "/board?notice=joined");
 }
