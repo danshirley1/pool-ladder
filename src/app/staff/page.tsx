@@ -1,4 +1,4 @@
-import { ClipboardList, Printer, Users } from "lucide-react";
+import { ClipboardList, Printer, UserCog, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { createUserClient } from "@/lib/supabase/server";
 import { getBoardRows, getStaffQueue } from "@/server/ladder/queries";
+import { currentStaffRole } from "@/server/auth/resolve-actor";
 import { staffPageGuard } from "./guard";
 
 export const metadata: Metadata = { title: "Staff · Hove Park Tavern Ladder" };
@@ -66,7 +67,7 @@ function DashCard({
 
 export default async function StaffHome() {
   await staffPageGuard("/staff");
-  const counts = await dashboardCounts();
+  const [counts, role] = await Promise.all([dashboardCounts(), currentStaffRole()]);
   return (
     <FeltPage title="Staff" intro="Run the ladder for players who don't use the app." width="md">
       <ul className="grid gap-3">
@@ -101,6 +102,14 @@ export default async function StaffHome() {
             )
           }
         />
+        {role === "super_admin" && (
+          <DashCard
+            href="/staff/users"
+            icon={<UserCog aria-hidden className="size-6" />}
+            title="Users"
+            body="See everyone with an account and give or remove staff access."
+          />
+        )}
         <DashCard
           href="/play/print?tables=4"
           icon={<Printer aria-hidden className="size-6" />}

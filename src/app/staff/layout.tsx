@@ -1,9 +1,11 @@
 import { StaffNav } from "@/components/nav/staff-nav";
+import { currentStaffRole } from "@/server/auth/resolve-actor";
 import { staffLayoutGate } from "./guard";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   // Logged out: render nothing staff-ish; the page redirects to login with its own path.
   if (!(await staffLayoutGate())) return children;
+  const showUsers = (await currentStaffRole()) === "super_admin";
   return (
     <>
       <div className="border-b border-brass/30 bg-felt-dark/60">
@@ -11,7 +13,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <span className="font-display text-sm font-bold tracking-widest text-brass uppercase">
             Staff
           </span>
-          <StaffNav />
+          <StaffNav showUsers={showUsers} />
         </div>
       </div>
       {children}
