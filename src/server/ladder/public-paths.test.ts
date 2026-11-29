@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isPublicPath, joinGateHref, loggedOutGate } from "./public-paths";
+import {
+  isPublicPath,
+  joinGateHref,
+  loggedOutGate,
+  loginFromJoinHref,
+  signUpFromLoginHref,
+} from "./public-paths";
 import { staffLoginHref } from "./staff-login";
 
 describe("loggedOutGate", () => {
@@ -66,5 +72,42 @@ describe("loggedOutGate", () => {
       to: staffLoginHref("/staff/results?page=2"),
     });
     expect(loggedOutGate("/staff", "")).toEqual({ kind: "redirect", to: staffLoginHref("/staff") });
+  });
+});
+
+describe("loginFromJoinHref", () => {
+  it("logs in, then returns to the same join URL", () => {
+    expect(loginFromJoinHref("/board")).toBe(
+      `/login?next=${encodeURIComponent("/join?next=%2Fboard")}`,
+    );
+    expect(loginFromJoinHref(null)).toBe(`/login?next=${encodeURIComponent("/join")}`);
+    expect(loginFromJoinHref("https://evil.example")).toBe(
+      `/login?next=${encodeURIComponent("/join")}`,
+    );
+  });
+});
+
+describe("signUpFromLoginHref", () => {
+  it("is plain /join with no or unsafe next", () => {
+    expect(signUpFromLoginHref(null)).toBe("/join");
+    expect(signUpFromLoginHref("//evil.example")).toBe("/join");
+  });
+
+  it("uses a join next as is", () => {
+    expect(signUpFromLoginHref("/join")).toBe("/join");
+    expect(signUpFromLoginHref("/join?next=%2Fboard")).toBe("/join?next=%2Fboard");
+  });
+
+  it("doesn't carry a staff next into join", () => {
+    expect(signUpFromLoginHref("/staff")).toBe("/join");
+    expect(signUpFromLoginHref("/staff/users?x=1")).toBe("/join");
+  });
+
+  it("carries any other safe next", () => {
+    expect(signUpFromLoginHref("/board")).toBe("/join?next=%2Fboard");
+    expect(signUpFromLoginHref("/results?status=void")).toBe(
+      `/join?next=${encodeURIComponent("/results?status=void")}`,
+    );
+    expect(signUpFromLoginHref("/joiner")).toBe("/join?next=%2Fjoiner");
   });
 });

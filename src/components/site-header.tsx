@@ -70,8 +70,13 @@ export async function SiteHeader() {
               href="/"
               className="truncate rounded-md font-display text-xl font-bold tracking-wide text-brass hover:text-cream focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <span className="max-[379px]:hidden">Hove Park Tavern Ladder</span>
-              <span className="min-[380px]:hidden">HPT Ladder</span>
+              {/* Short title on small phones; earlier when logged out (Log in + Join take room). */}
+              <span className={email ? "max-[379px]:hidden" : "max-[439px]:hidden"}>
+                Hove Park Tavern Ladder
+              </span>
+              <span className={email ? "min-[380px]:hidden" : "min-[440px]:hidden"}>
+                HPT Ladder
+              </span>
             </Link>
             <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
               {/* Logged out: no names anywhere, so no Results or Prizes. */}
@@ -123,17 +128,27 @@ export async function SiteHeader() {
                 <AccountMenu email={email} />
               </>
             ) : (
-              <Button asChild size="sm" variant="outline">
-                <Link href="/login">Log in</Link>
-              </Button>
+              <>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/login">Log in</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link href="/join">Join the ladder</Link>
+                </Button>
+              </>
             )}
           </nav>
 
           <div className="flex items-center gap-1 md:hidden">
             {!email && (
-              <Button asChild size="sm" variant="outline">
-                <Link href="/login">Log in</Link>
-              </Button>
+              <>
+                <Button asChild size="sm" variant="outline" className="max-[379px]:hidden">
+                  <Link href="/login">Log in</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link href="/join">Join</Link>
+                </Button>
+              </>
             )}
             <MobileMenu {...state} />
           </div>

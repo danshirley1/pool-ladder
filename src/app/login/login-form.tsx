@@ -1,6 +1,7 @@
 "use client";
 
 import { Mail } from "lucide-react";
+import Link from "next/link";
 import { useActionState } from "react";
 import { Field, FormError, FormStatus, SubmitButton } from "@/components/felt";
 import { LegalLinks } from "@/components/legal-links";
@@ -8,7 +9,37 @@ import { sendMagicLink, type LoginState } from "./actions";
 
 const initial: LoginState = { status: "idle" };
 
-export function LoginForm({ next, linkFailed }: { next: string | null; linkFailed: boolean }) {
+/** The agree line for joining, with real links. */
+export function JoinAgreement() {
+  return (
+    <p className="text-sm text-cream/75">
+      By joining, you agree to the{" "}
+      <Link href="/terms" className="text-brass underline underline-offset-4">
+        Terms of use
+      </Link>{" "}
+      and the{" "}
+      <Link href="/privacy" className="text-brass underline underline-offset-4">
+        Privacy policy
+      </Link>
+      .
+    </p>
+  );
+}
+
+/**
+ * Email-link form. "login" on /login; "signup" on logged-out /join (same link, sign-up wording and
+ * the agree line). Supabase sends one kind of link for new and existing accounts.
+ */
+export function LoginForm({
+  next,
+  linkFailed = false,
+  mode = "login",
+}: {
+  next: string | null;
+  linkFailed?: boolean;
+  mode?: "login" | "signup";
+}) {
+  const signup = mode === "signup";
   const [state, action, pending] = useActionState(sendMagicLink, initial);
 
   if (state.status === "sent") {
@@ -19,7 +50,7 @@ export function LoginForm({ next, linkFailed }: { next: string | null; linkFaile
         </span>
         <FormStatus title="Check your email">
           We sent a login link to <strong className="break-all">{state.email}</strong>. Open it on
-          this device to log in.
+          this device to {signup ? "finish signing up" : "log in"}.
         </FormStatus>
         <LegalLinks className="justify-center pt-2" />
       </div>
@@ -38,10 +69,11 @@ export function LoginForm({ next, linkFailed }: { next: string | null; linkFaile
       {next && <input type="hidden" name="next" value={next} />}
       <Field label="Email" type="email" name="email" required autoComplete="email" />
       {error && <FormError>{error}</FormError>}
+      {signup && <JoinAgreement />}
       <SubmitButton pending={pending} pendingText="Sending…">
-        Send me a login link
+        {signup ? "Email me a sign-up link" : "Send me a login link"}
       </SubmitButton>
-      <LegalLinks className="justify-center pt-1" />
+      {!signup && <LegalLinks className="justify-center pt-1" />}
     </form>
   );
 }

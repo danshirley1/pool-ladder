@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FeltPage } from "@/components/felt";
 import { Card } from "@/components/ui/card";
 import { safeNext } from "@/lib/auth/safe-next";
+import { joinGateHref, loginFromJoinHref } from "@/server/ladder/public-paths";
+import { LoginForm } from "../login/login-form";
 import { currentUserAndPlayer } from "./current";
 import { JoinForm } from "./join-form";
 
@@ -16,9 +19,25 @@ export default async function JoinPage({
   const raw = (await searchParams).next;
   const next = safeNext(Array.isArray(raw) ? raw[0] : raw);
   const { user, playerId } = await currentUserAndPlayer();
+  // Logged out: this is the sign-up page. Step 1 is the email link, which brings them back here
+  // (same next) for step 2, the name form.
   if (!user) {
-    const self = next ? `/join?next=${encodeURIComponent(next)}` : "/join";
-    redirect(`/login?next=${encodeURIComponent(self)}`);
+    return (
+      <FeltPage
+        title="Join the ladder"
+        intro="Sign up with your email. We'll send you a link, no password needed. Open it, then add your name to the board."
+      >
+        <Card className="border border-brass/30 bg-felt-dark/70 px-5 py-6 ring-0">
+          <LoginForm next={joinGateHref(next)} mode="signup" />
+        </Card>
+        <p className="mt-4 text-center text-sm text-cream/75">
+          Already on the ladder?{" "}
+          <Link href={loginFromJoinHref(next)} className="text-brass underline underline-offset-4">
+            Log in
+          </Link>
+        </p>
+      </FeltPage>
+    );
   }
   if (playerId) redirect(next ?? "/board?notice=already_on_ladder");
 

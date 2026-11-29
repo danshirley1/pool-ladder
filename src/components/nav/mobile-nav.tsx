@@ -95,11 +95,18 @@ export function MobileMenu({ email, onLadder, waiting, challenged, isStaff }: Na
         <Separator className="mx-4 w-auto bg-brass/30" />
         <div className="flex flex-col gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {!email && (
-            <Button asChild size="lg">
-              <Link href="/login" onClick={close}>
-                Log in
-              </Link>
-            </Button>
+            <>
+              <Button asChild size="lg">
+                <Link href="/join" onClick={close}>
+                  Join the ladder
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/login" onClick={close}>
+                  Log in
+                </Link>
+              </Button>
+            </>
           )}
           {email && !onLadder && (
             <Button asChild size="lg">

@@ -28,6 +28,24 @@ export function joinGateHref(next: unknown): string {
   return safe ? `/join?next=${encodeURIComponent(safe)}` : "/join";
 }
 
+/** "Already on the ladder? Log in" from the sign-up page: log in, then back to the same join URL. */
+export function loginFromJoinHref(next: unknown): string {
+  return `/login?next=${encodeURIComponent(joinGateHref(next))}`;
+}
+
+/**
+ * "New to the ladder? Join" from /login. A join `next` is used as is; a staff `next` gives plain
+ * /join (staff aren't signing up as players); any other safe `next` rides along as /join?next=….
+ */
+export function signUpFromLoginHref(next: unknown): string {
+  const safe = safeNext(next);
+  if (!safe) return "/join";
+  const path = safe.split(/[?#]/)[0];
+  if (path === "/join") return safe;
+  if (under(path, "/staff")) return "/join";
+  return joinGateHref(safe);
+}
+
 export type LoggedOutGate =
   | { kind: "allow" }
   | { kind: "redirect"; to: string }
