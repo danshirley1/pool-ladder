@@ -3,30 +3,50 @@
 import { useQuery } from "@tanstack/react-query";
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
 import { useMemo } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { ChallengeCell } from "./challenge-cell";
 import { toBoardView, type BoardResponse, type BoardViewRow } from "./view-model";
 
 const POLL_MS = 15_000;
+
+/** Brass / silver / bronze chips for the top three. */
+const PODIUM: Record<number, string> = {
+  1: "bg-brass text-felt-dark",
+  2: "bg-[#c9ced6] text-felt-dark",
+  3: "bg-[#c0834a] text-felt-dark",
+};
+
+function Rank({ position }: { position: number }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex size-8 items-center justify-center rounded-full font-display text-lg font-bold tabular-nums",
+        PODIUM[position] ?? "text-cream",
+      )}
+    >
+      {position}
+    </span>
+  );
+}
 
 const features = tableFeatures({});
 const helper = createColumnHelper<typeof features, BoardViewRow>();
 const columns = helper.columns([
   helper.accessor("position", {
     header: "Pos",
-    cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
+    cell: (info) => <Rank position={info.getValue()} />,
   }),
   helper.accessor("displayName", {
     header: "Player",
     cell: (info) => {
       const r = info.row.original;
       return (
-        <span className="flex flex-wrap items-center gap-2">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-medium">{r.displayName}</span>
-          {r.isMe && (
-            <span className="rounded bg-brass px-1.5 py-0.5 text-xs font-bold text-felt-dark">
-              You
-            </span>
-          )}
+          {r.isMe && <Badge className="font-bold">You</Badge>}
           {r.managed && (
             <span className="rounded border border-cream/30 px-1.5 py-0.5 text-xs text-cream/80">
               staff-managed
@@ -43,9 +63,19 @@ const columns = helper.columns([
   }),
   helper.accessor("lastPlayed", {
     header: "Last played",
-    cell: (info) => <span className="text-cream/80">{info.getValue()}</span>,
+    cell: (info) => <span className="text-muted-foreground">{info.getValue()}</span>,
   }),
 ]);
+
+/** Secondary columns hidden on phones, so the board fits 360px with no sideways scroll. */
+const HIDE_ON_MOBILE = new Set(["lastPlayed"]);
+
+/** Same text on server and client: a fixed time zone and locale. */
+const clock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 async function fetchBoard(): Promise<BoardResponse> {
   const res = await fetch("/api/board", { cache: "no-store" });
@@ -71,71 +101,94 @@ export function Board({ initial, loadedAt }: { initial: BoardResponse; loadedAt:
     [query.data, query.dataUpdatedAt],
   );
   const table = useTable({ features, columns, data, getRowId: (r) => r.playerId });
+  const hide = (id: string) => (HIDE_ON_MOBILE.has(id) ? "hidden sm:table-cell" : undefined);
 
   return (
-    <div>
+    <div className="space-y-2">
       {query.isError && (
-        <p role="alert" className="mb-2 text-sm text-amber-300">
+        <p role="alert" className="text-sm text-destructive">
           Couldn&apos;t refresh the board. Showing the last update.
         </p>
       )}
-      <table className="w-full border-collapse text-left">
-        <caption className="mb-2 text-left text-sm text-cream/70">
-          Ladder standings. Updates every 15 seconds.
-        </caption>
-        <thead>
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} className="border-b border-brass/40">
-              {group.headers.map((header) => (
-                <th
-                  key={header.id}
-                  scope="col"
-                  className="px-2 py-2 text-xs font-semibold tracking-wide text-brass uppercase"
+      {/* overflow-visible so the header row can stick under the site header. */}
+      <Card className="overflow-visible bg-felt-dark/70 py-0 ring-brass/30">
+        <table className="w-full border-collapse text-left text-sm">
+          <caption className="px-3 pt-3 pb-1 text-left text-xs text-muted-foreground">
+            Ladder standings. Updates every 15 seconds.{" "}
+            <span className="whitespace-nowrap">
+              Last updated {clock.format(query.dataUpdatedAt)}
+              {query.isFetching ? " · refreshing" : ""}
+            </span>
+          </caption>
+          <TableHeader>
+            {table.getHeaderGroups().map((group) => (
+              <TableRow key={group.id} className="border-brass/40 hover:bg-transparent">
+                {group.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    scope="col"
+                    className={cn(
+                      "bg-felt-dark text-xs font-semibold tracking-wide text-brass uppercase md:sticky md:top-14 md:z-10",
+                      hide(header.column.id),
+                    )}
+                  >
+                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.map((row) => {
+              const r = row.original;
+              return (
+                <TableRow
+                  key={row.id}
+                  aria-current={r.isMe ? "true" : undefined}
+                  className={cn(
+                    "border-cream/10",
+                    r.isMe
+                      ? "bg-brass/20 hover:bg-brass/25"
+                      : r.challengeable
+                        ? "bg-cream/5 shadow-[inset_3px_0_0_var(--color-brass)]"
+                        : "hover:bg-felt-light/30",
+                  )}
                 >
-                  {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.map((row) => {
-            const r = row.original;
-            return (
-              <tr
-                key={row.id}
-                aria-current={r.isMe ? "true" : undefined}
-                className={`border-b border-cream/10 ${
-                  r.isMe
-                    ? "bg-brass/20"
-                    : r.challengeable
-                      ? "bg-cream/5 shadow-[inset_3px_0_0_var(--color-brass)]"
-                      : ""
-                }`}
-              >
-                {row.getAllCells().map((cell) =>
-                  cell.column.id === "displayName" ? (
-                    <th key={cell.id} scope="row" className="px-2 py-2 text-left font-normal">
-                      <table.FlexRender cell={cell} />
-                    </th>
-                  ) : (
-                    <td key={cell.id} className="px-2 py-2 align-middle">
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  ),
-                )}
-              </tr>
-            );
-          })}
-          {data.length === 0 && (
-            <tr>
-              <td colSpan={4} className="px-2 py-6 text-center text-cream/70">
-                Nobody on the ladder yet.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+                  {row.getAllCells().map((cell) =>
+                    cell.column.id === "displayName" ? (
+                      <th
+                        key={cell.id}
+                        scope="row"
+                        className="w-full px-2 py-2.5 text-left font-normal"
+                      >
+                        <table.FlexRender cell={cell} />
+                      </th>
+                    ) : (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          "py-2.5",
+                          cell.column.id === "challenge" && "text-right",
+                          hide(cell.column.id),
+                        )}
+                      >
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    ),
+                  )}
+                </TableRow>
+              );
+            })}
+            {data.length === 0 && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                  Nobody on the ladder yet.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </table>
+      </Card>
     </div>
   );
 }

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FeltPage } from "@/components/felt";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { createUserClient } from "@/lib/supabase/server";
 import { LADDER_RULES } from "@/lib/ladder/rules";
 import { reportableOpponents } from "@/server/ladder/board";
@@ -37,12 +39,16 @@ export default async function ReportPage({
       intro={`Your opponent has ${LADDER_RULES.confirmDays} days to confirm it before it counts.`}
     >
       {opponents.length === 0 ? (
-        <p className="text-sm text-cream/80">
-          Nobody is close enough on the ladder to report a result against yet.{" "}
-          <Link href="/" className="text-brass underline">
-            Back to the board
-          </Link>
-        </p>
+        <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
+          <EmptyDescription className="text-cream/80">
+            Nobody is close enough on the ladder to report a result against yet.
+          </EmptyDescription>
+          <EmptyContent>
+            <Button asChild variant="outline">
+              <Link href="/">Back to the board</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
         <ReportForm
           opponents={opponents}

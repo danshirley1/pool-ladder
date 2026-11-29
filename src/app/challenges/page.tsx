@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FlashNotice } from "@/components/board/flash-notice";
 import { FeltPage, FormError } from "@/components/felt";
 import { createUserClient } from "@/lib/supabase/server";
 import { groupChallenges, type ChallengeInbox } from "@/server/ladder/challenges-view";
@@ -54,14 +55,7 @@ export default async function ChallengesPage({
       }
       width="max-w-xl"
     >
-      {notice && (
-        <p
-          role="status"
-          className="mb-4 rounded-md border border-brass/60 bg-brass/15 px-3 py-2 text-sm font-medium"
-        >
-          {notice}
-        </p>
-      )}
+      {notice && <FlashNotice message={notice} />}
       {inbox ? (
         <ChallengeList {...inbox} />
       ) : (

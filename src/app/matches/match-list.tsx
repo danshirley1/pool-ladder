@@ -1,7 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
+import { ConfirmDialog } from "@/components/board/confirm-dialog";
 import { FormError } from "@/components/felt";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 import type { MatchView } from "@/server/ladder/matches";
 import { confirmMatch, disputeMatch, type MatchActionState } from "./actions";
 
@@ -9,80 +16,78 @@ const initial: MatchActionState = { error: null };
 
 function Summary({ m }: { m: MatchView }) {
   return (
-    <div className="min-w-0">
-      <p className="font-semibold">
-        <span className={m.iWon ? "text-brass" : "text-cream"}>{m.result}</span>{" "}
-        <span className="tabular-nums">{m.score}</span>{" "}
-        <span className="font-normal text-cream/80">vs</span> {m.opponentName}
-      </p>
-      <p className="text-sm text-cream/70">
-        Played {m.playedOn}
-        {m.deadline ? ` · ${m.deadline}` : ` · ${m.statusLabel}`}
-      </p>
+    <div className="flex min-w-0 items-start gap-3">
+      <span
+        className={cn(
+          "mt-0.5 rounded-md px-2 py-1 text-xs font-bold tracking-wide uppercase",
+          m.iWon ? "bg-brass text-felt-dark" : "bg-muted text-muted-foreground",
+        )}
+      >
+        {m.result}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-display text-2xl leading-none font-bold tabular-nums">
+            {m.score}
+          </span>
+          <span className="text-muted-foreground">vs</span>
+          <span className="font-semibold">{m.opponentName}</span>
+        </p>
+        <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span>Played {m.playedOn}</span>
+          <Badge variant="outline" className="border-brass/40 text-cream/80">
+            {m.deadline ?? m.statusLabel}
+          </Badge>
+        </p>
+      </div>
     </div>
   );
 }
 
-/** A result my opponent reported: confirm, or dispute after a second tap. */
+/** A result my opponent reported: confirm, or dispute after confirming in a dialog. */
 function RespondCard({ m }: { m: MatchView }) {
   const [confirmState, confirmAction, confirming] = useActionState(confirmMatch, initial);
   const [disputeState, disputeAction, disputing] = useActionState(disputeMatch, initial);
   const [askDispute, setAskDispute] = useState(false);
   const busy = confirming || disputing;
-  const error = confirmState.error ?? disputeState.error;
 
   return (
-    <li className="space-y-3 rounded-md border border-brass/40 bg-felt-dark/60 p-3">
-      <Summary m={m} />
-      {error && <FormError>{error}</FormError>}
-      {askDispute ? (
-        <div className="space-y-2">
-          <p className="text-sm">
-            Dispute this result? Staff will look at it, and nobody moves until they decide.
-          </p>
-          <div className="flex gap-2">
-            <form action={disputeAction} className="flex-1">
-              <input type="hidden" name="matchId" value={m.matchId} />
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-md bg-red-800 px-3 py-2 font-semibold text-cream hover:bg-red-700 disabled:opacity-60"
-              >
-                {disputing ? "Disputing…" : "Yes, dispute"}
-              </button>
-            </form>
-            <button
-              type="button"
-              onClick={() => setAskDispute(false)}
-              disabled={busy}
-              className="flex-1 rounded-md border border-brass/60 px-3 py-2 text-brass hover:bg-felt-light"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
+    <li>
+      <Card className="gap-3 border border-brass/40 bg-felt-dark/70 px-4 ring-0">
+        <Summary m={m} />
+        {confirmState.error && <FormError>{confirmState.error}</FormError>}
         <div className="flex gap-2">
           <form action={confirmAction} className="flex-1">
             <input type="hidden" name="matchId" value={m.matchId} />
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-md bg-brass px-3 py-2 font-semibold text-felt-dark hover:bg-brass-dark disabled:opacity-60"
-            >
+            <Button type="submit" size="lg" disabled={busy} className="w-full">
               {confirming ? "Confirming…" : "Confirm"}
-            </button>
+            </Button>
           </form>
-          <button
-            type="button"
-            onClick={() => setAskDispute(true)}
-            disabled={busy}
-            className="flex-1 rounded-md border border-brass/60 px-3 py-2 text-brass hover:bg-felt-light"
-          >
-            Dispute
-          </button>
+          <ConfirmDialog
+            open={askDispute}
+            onOpenChange={setAskDispute}
+            trigger={
+              <Button
+                size="lg"
+                variant="outline"
+                disabled={busy}
+                className="flex-1 border-destructive/60 text-destructive hover:bg-destructive/15 hover:text-destructive"
+              >
+                Dispute
+              </Button>
+            }
+            title="Dispute this result?"
+            description="Staff will look at it, and nobody moves until they decide."
+            action={disputeAction}
+            fields={{ matchId: m.matchId }}
+            confirmLabel="Yes, dispute"
+            pendingLabel="Disputing…"
+            pending={disputing}
+            error={disputeState.error}
+            destructive
+          />
         </div>
-      )}
+      </Card>
     </li>
   );
 }
@@ -94,18 +99,40 @@ function Section({
   count,
 }: {
   title: string;
-  empty: string;
+  empty: React.ReactNode;
   count: number;
   children: React.ReactNode;
 }) {
   const id = title.toLowerCase().replace(/\s+/g, "-");
   return (
     <section aria-labelledby={id} className="space-y-2">
-      <h2 id={id} className="text-lg font-semibold text-brass">
-        {title} {count > 0 && <span className="text-sm text-cream/70">({count})</span>}
+      <h2
+        id={id}
+        className="flex items-center gap-2 font-display text-xl font-bold tracking-wide text-brass"
+      >
+        {title}
+        {count > 0 && (
+          <Badge variant="secondary" className="font-sans">
+            {count}
+          </Badge>
+        )}
       </h2>
-      {count === 0 ? <p className="text-sm text-cream/60">{empty}</p> : children}
+      {count === 0 ? empty : children}
     </section>
+  );
+}
+
+function QuietEmpty({ children }: { children: React.ReactNode }) {
+  return <p className="text-sm text-muted-foreground">{children}</p>;
+}
+
+function MatchCard({ m }: { m: MatchView }) {
+  return (
+    <li>
+      <Card className="border border-cream/10 bg-felt-dark/40 px-4 ring-0" size="sm">
+        <Summary m={m} />
+      </Card>
+    </li>
   );
 }
 
@@ -119,8 +146,23 @@ export function MatchList({
   recent: MatchView[];
 }) {
   return (
-    <div className="space-y-6">
-      <Section title="Waiting for you" empty="Nothing to confirm." count={waitingForYou.length}>
+    <div className="space-y-8">
+      <Section
+        title="Waiting for you"
+        count={waitingForYou.length}
+        empty={
+          <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
+            <EmptyDescription className="text-cream/80">
+              Nothing waiting. Go and play someone.
+            </EmptyDescription>
+            <EmptyContent>
+              <Button asChild>
+                <Link href="/play">Play</Link>
+              </Button>
+            </EmptyContent>
+          </Empty>
+        }
+      >
         <ul className="space-y-3">
           {waitingForYou.map((m) => (
             <RespondCard key={m.matchId} m={m} />
@@ -130,24 +172,20 @@ export function MatchList({
 
       <Section
         title="Waiting for them"
-        empty="No results waiting on your opponents."
+        empty={<QuietEmpty>No results waiting on your opponents.</QuietEmpty>}
         count={waitingForThem.length}
       >
         <ul className="space-y-2">
           {waitingForThem.map((m) => (
-            <li key={m.matchId} className="rounded-md border border-cream/15 p-3">
-              <Summary m={m} />
-            </li>
+            <MatchCard key={m.matchId} m={m} />
           ))}
         </ul>
       </Section>
 
-      <Section title="Recent" empty="No results yet." count={recent.length}>
+      <Section title="Done" empty={<QuietEmpty>No results yet.</QuietEmpty>} count={recent.length}>
         <ul className="space-y-2">
           {recent.map((m) => (
-            <li key={m.matchId} className="rounded-md border border-cream/10 p-3">
-              <Summary m={m} />
-            </li>
+            <MatchCard key={m.matchId} m={m} />
           ))}
         </ul>
       </Section>

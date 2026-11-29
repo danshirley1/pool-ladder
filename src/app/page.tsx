@@ -1,6 +1,8 @@
 import { Board } from "@/components/board/board";
+import { FlashNotice } from "@/components/board/flash-notice";
 import { loadBoard } from "@/components/board/load-board";
 import type { BoardResponse } from "@/components/board/view-model";
+import { FormError, PageContainer, PageHeader } from "@/components/felt";
 import { ladderErrorMessage } from "@/server/ladder/errors";
 
 export const dynamic = "force-dynamic";
@@ -30,25 +32,14 @@ export default async function BoardPage({
   const loadedAt = Date.now();
 
   return (
-    <div className="felt min-h-screen bg-felt text-cream">
-      <div className="mx-auto max-w-xl px-4 py-6">
-        {notice && (
-          <p
-            role="status"
-            className="mb-4 rounded-md border border-brass/60 bg-brass/15 px-3 py-2 text-sm font-medium text-cream"
-          >
-            {notice}
-          </p>
-        )}
-        <h1 className="mb-4 text-2xl font-bold text-brass">Hove Park Tavern ladder</h1>
-        {initial ? (
-          <Board initial={initial} loadedAt={loadedAt} />
-        ) : (
-          <p role="alert" className="text-amber-300">
-            Could not load the board: {loadError}
-          </p>
-        )}
-      </div>
-    </div>
+    <PageContainer width="md">
+      {notice && <FlashNotice message={notice} />}
+      <PageHeader title="Hove Park Tavern ladder" />
+      {initial ? (
+        <Board initial={initial} loadedAt={loadedAt} />
+      ) : (
+        <FormError>Could not load the board: {loadError}</FormError>
+      )}
+    </PageContainer>
   );
 }

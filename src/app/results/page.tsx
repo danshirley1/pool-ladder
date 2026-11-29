@@ -1,6 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FeltPage, FormError } from "@/components/felt";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { createUserClient } from "@/lib/supabase/server";
 import { getResults } from "@/server/ladder/queries";
 import {
@@ -23,8 +36,114 @@ export const dynamic = "force-dynamic";
 const TONE: Record<ResultRow["tone"], string> = {
   confirmed: "border-brass/70 bg-brass/20 text-brass",
   waiting: "border-cream/40 bg-cream/10 text-cream",
-  disputed: "border-red-300/60 bg-red-950/50 text-red-100",
+  disputed: "border-destructive/60 bg-destructive/15 text-destructive",
 };
+
+function StatusBadge({ r }: { r: PublicResultRow }) {
+  return (
+    <Badge variant="outline" className={cn("whitespace-normal", TONE[r.tone])}>
+      {r.statusLabel}
+    </Badge>
+  );
+}
+
+/** Rules and movement, or the redacted wording. */
+function details(r: PublicResultRow): string {
+  if (r.redacted) return "Waiting for staff to decide";
+  return `${r.rules}${r.movement ? ` · ${r.movement}` : ""}`;
+}
+
+function Score({ r }: { r: ResultRow }) {
+  return (
+    <span className="font-display text-xl font-bold whitespace-nowrap tabular-nums">
+      {r.winnerFrames}–{r.loserFrames}
+    </span>
+  );
+}
+
+/** Phones: one card per result. */
+function ResultCards({ rows }: { rows: PublicResultRow[] }) {
+  return (
+    <ol className="space-y-2 md:hidden">
+      {rows.map((r) => (
+        <li key={r.id}>
+          <Card size="sm" className="border border-cream/15 bg-felt-dark/50 px-4 ring-0">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              {r.redacted ? (
+                <p className="font-semibold text-cream/80">{r.title}</p>
+              ) : (
+                <p className="flex flex-wrap items-baseline gap-x-2 font-semibold">
+                  <span className="text-brass">{r.winnerName}</span>
+                  <Score r={r} />
+                  <span>{r.loserName}</span>
+                </p>
+              )}
+              <StatusBadge r={r} />
+            </div>
+            <p className="text-muted-foreground">
+              {r.playedOn} · {details(r)}
+            </p>
+          </Card>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** md and up: a table. */
+function ResultTable({ rows }: { rows: PublicResultRow[] }) {
+  return (
+    <Card className="hidden overflow-hidden bg-felt-dark/60 py-0 ring-brass/30 md:flex">
+      <Table>
+        <TableHeader>
+          <TableRow className="border-brass/40 hover:bg-transparent">
+            {["Date", "Winner", "Score", "Loser", "Status"].map((h) => (
+              <TableHead
+                key={h}
+                scope="col"
+                className={cn(
+                  "text-xs font-semibold tracking-wide text-brass uppercase",
+                  h === "Score" && "text-center",
+                )}
+              >
+                {h}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((r) => (
+            <TableRow key={r.id} className="border-cream/10 hover:bg-felt-light/30">
+              <TableCell className="align-top text-muted-foreground">{r.playedOn}</TableCell>
+              {r.redacted ? (
+                <TableCell colSpan={3} className="align-top whitespace-normal">
+                  <p className="font-semibold text-cream/80">{r.title}</p>
+                  <p className="text-xs text-muted-foreground">{details(r)}</p>
+                </TableCell>
+              ) : (
+                <>
+                  <TableCell className="align-top font-semibold whitespace-normal text-brass">
+                    {r.winnerName}
+                  </TableCell>
+                  <TableCell className="text-center align-top">
+                    <Score r={r} />
+                  </TableCell>
+                  <TableCell className="align-top whitespace-normal">
+                    <p>{r.loserName}</p>
+                    <p className="text-xs text-muted-foreground">{details(r)}</p>
+                  </TableCell>
+                </>
+              )}
+              <TableCell className="align-top">
+                <StatusBadge r={r} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
+  );
+}
 
 export default async function ResultsPage({
   searchParams,
@@ -53,83 +172,58 @@ export default async function ResultsPage({
   }
 
   return (
-    <FeltPage title="Results" intro="Every result on the ladder, newest first." width="max-w-xl">
+    <FeltPage title="Results" intro="Every result on the ladder, newest first." width="lg">
       <nav aria-label="Filter results" className="mb-4 flex flex-wrap gap-2">
         {RESULT_FILTERS.map((f) => (
-          <Link
+          <Button
             key={f}
-            href={resultsHref(f)}
-            aria-current={f === filter ? "page" : undefined}
-            className={`rounded-full border px-3 py-1 text-sm ${
-              f === filter
-                ? "border-brass bg-brass font-semibold text-felt-dark"
-                : "border-brass/50 text-brass hover:bg-felt-light"
-            }`}
+            asChild
+            size="sm"
+            variant={f === filter ? "default" : "outline"}
+            className="rounded-full"
           >
-            {FILTER_LABEL[f]}
-          </Link>
+            <Link href={resultsHref(f)} aria-current={f === filter ? "page" : undefined}>
+              {FILTER_LABEL[f]}
+            </Link>
+          </Button>
         ))}
       </nav>
 
       {loadError ? (
         <FormError>Couldn&apos;t load results. Try again in a moment.</FormError>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-cream/70">
-          {before ? "No older results." : "No results yet."}{" "}
+        <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
+          <EmptyDescription className="text-cream/80">
+            {before ? "No older results." : "No results yet."}
+          </EmptyDescription>
           {before && (
-            <Link href={resultsHref(filter)} className="text-brass underline">
-              Back to the newest
-            </Link>
+            <EmptyContent>
+              <Button asChild variant="outline">
+                <Link href={resultsHref(filter)}>Back to the newest</Link>
+              </Button>
+            </EmptyContent>
           )}
-        </p>
+        </Empty>
       ) : (
-        <ol className="space-y-2">
-          {rows.map((r) => (
-            <li key={r.id} className="rounded-md border border-cream/15 bg-felt-dark/40 p-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                {r.redacted ? (
-                  <p className="font-semibold text-cream/80">{r.title}</p>
-                ) : (
-                  <p className="font-semibold">
-                    <span className="text-brass">{r.winnerName}</span>{" "}
-                    <span className="tabular-nums">
-                      {r.winnerFrames}–{r.loserFrames}
-                    </span>{" "}
-                    {r.loserName}
-                  </p>
-                )}
-                <span className={`rounded-full border px-2 py-0.5 text-xs ${TONE[r.tone]}`}>
-                  {r.statusLabel}
-                </span>
-              </div>
-              <p className="mt-1 text-sm text-cream/70">
-                {r.redacted ? (
-                  <>{r.playedOn} · Waiting for staff to decide</>
-                ) : (
-                  <>
-                    {r.playedOn} · {r.rules}
-                    {r.movement ? ` · ${r.movement}` : ""}
-                  </>
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <>
+          <ResultCards rows={rows} />
+          <ResultTable rows={rows} />
+        </>
       )}
 
       {(next || before) && (
-        <nav aria-label="More results" className="mt-4 flex justify-between text-sm">
+        <nav aria-label="More results" className="mt-4 flex justify-between gap-2">
           {before ? (
-            <Link href={resultsHref(filter)} className="text-brass underline">
-              ← Newest
-            </Link>
+            <Button asChild variant="outline">
+              <Link href={resultsHref(filter)}>← Newest</Link>
+            </Button>
           ) : (
             <span />
           )}
           {next && (
-            <Link href={resultsHref(filter, next)} className="text-brass underline">
-              Older results →
-            </Link>
+            <Button asChild variant="outline">
+              <Link href={resultsHref(filter, next)}>Older results →</Link>
+            </Button>
           )}
         </nav>
       )}

@@ -6,6 +6,9 @@ import { reportAction, type ReportState } from "./actions";
 
 const initial: ReportState = { error: null };
 
+/** Big, centred score boxes that are easy to read and tap on a phone. */
+const SCORE = "h-16 text-center font-display text-3xl font-bold tabular-nums md:text-3xl";
+
 export function ReportForm({
   opponents,
   today,
@@ -20,7 +23,7 @@ export function ReportForm({
 
   return (
     // key: remount with the echoed values after an error so nothing typed is lost.
-    <form key={JSON.stringify(v)} action={action} className="space-y-4">
+    <form key={JSON.stringify(v)} action={action} className="space-y-5">
       <SelectField
         label="Opponent"
         name="opponentId"
@@ -58,6 +61,7 @@ export function ReportForm({
           step={1}
           required
           defaultValue={v.myFrames}
+          className={SCORE}
         />
         <Field
           label="Their frames"
@@ -69,6 +73,7 @@ export function ReportForm({
           step={1}
           required
           defaultValue={v.opponentFrames}
+          className={SCORE}
         />
       </div>
 
