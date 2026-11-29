@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { StaffNav } from "@/components/nav/staff-nav";
 import { staffLayoutGate } from "./guard";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
@@ -6,20 +6,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (!(await staffLayoutGate())) return children;
   return (
     <>
-      <div className="bg-brass text-felt-dark">
-        <div className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-1.5 text-sm font-semibold">
-          <span className="tracking-wide uppercase">Staff</span>
-          <nav aria-label="Staff" className="flex gap-3 font-medium">
-            <Link href="/staff" className="hover:underline">
-              Home
-            </Link>
-            <Link href="/staff/players" className="hover:underline">
-              Players
-            </Link>
-            <Link href="/staff/results" className="hover:underline">
-              Results
-            </Link>
-          </nav>
+      <div className="border-b border-brass/30 bg-felt-dark/60">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+          <span className="font-display text-sm font-bold tracking-widest text-brass uppercase">
+            Staff
+          </span>
+          <StaffNav />
         </div>
       </div>
       {children}

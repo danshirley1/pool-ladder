@@ -1,17 +1,15 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { logout } from "@/app/auth/logout/actions";
 import { currentUserAndPlayer } from "@/app/join/current";
+import { AccountMenu } from "@/components/nav/account-menu";
+import { MobileMenu, MobileTabBar, type NavState } from "@/components/nav/mobile-nav";
+import { NavLink } from "@/components/nav/nav-link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { createUserClient } from "@/lib/supabase/server";
 import { countOpenChallengesAgainst, countWaitingForMe } from "@/server/ladder/queries";
 
-type HeaderState = {
-  email: string | null;
-  onLadder: boolean;
-  waiting: number;
-  challenged: number;
-  isStaff: boolean;
-};
+type HeaderState = NavState;
 
 async function headerState(): Promise<HeaderState> {
   // Opt into dynamic rendering before touching env/cookies, so `next build` works without env vars.
@@ -46,102 +44,104 @@ async function headerState(): Promise<HeaderState> {
   }
 }
 
-const outlineLink =
-  "rounded border border-brass/60 px-2 py-1 text-brass hover:bg-felt-light focus-visible:outline-2 focus-visible:outline-brass";
+const navLink =
+  "rounded-md px-2 py-1.5 text-sm text-cream/80 transition-colors hover:text-brass focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-[current=page]:text-brass aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8";
+
+function CountBadge({ count, label }: { count: number; label: string }) {
+  if (count <= 0) return null;
+  return (
+    <Badge className="h-5 min-w-5 px-1.5 font-bold">
+      {count}
+      <span className="sr-only"> {label}</span>
+    </Badge>
+  );
+}
 
 export async function SiteHeader() {
-  const { email, onLadder, waiting, challenged, isStaff } = await headerState();
+  const state = await headerState();
+  const { email, onLadder, waiting, challenged, isStaff } = state;
 
   return (
-    <header className="border-b border-brass/40 bg-felt-dark text-cream">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="font-bold tracking-tight text-brass hover:text-cream">
-            Hove Park Tavern Ladder
-          </Link>
-          <Link
-            href="/results"
-            className="text-sm text-cream/80 underline-offset-4 hover:text-brass hover:underline"
-          >
-            Results
-          </Link>
-          <Link
-            href="/prizes"
-            className="text-sm text-cream/80 underline-offset-4 hover:text-brass hover:underline"
-          >
-            Prizes
-          </Link>
-          <Link
-            href="/how-it-works"
-            className="text-sm text-cream/80 underline-offset-4 hover:text-brass hover:underline"
-          >
-            How it works
-          </Link>
-        </div>
-        {email ? (
-          <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm">
-            {isStaff && (
-              <Link
-                href="/staff"
-                className="rounded bg-brass px-2 py-1 font-semibold text-felt-dark hover:bg-brass-dark"
-              >
-                Staff
-              </Link>
-            )}
-            {onLadder ? (
+    <>
+      <header className="sticky top-0 z-40 border-b border-brass/40 bg-felt-dark/90 text-cream backdrop-blur print:hidden">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <Link
+              href="/"
+              className="truncate rounded-md font-display text-xl font-bold tracking-wide text-brass hover:text-cream focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span className="max-[379px]:hidden">Hove Park Tavern Ladder</span>
+              <span className="min-[380px]:hidden">HPT Ladder</span>
+            </Link>
+            <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+              <NavLink href="/results" className={navLink}>
+                Results
+              </NavLink>
+              <NavLink href="/prizes" className={navLink}>
+                Prizes
+              </NavLink>
+              <NavLink href="/how-it-works" className={navLink}>
+                How it works
+              </NavLink>
+            </nav>
+          </div>
+
+          <nav aria-label="Account" className="hidden items-center gap-2 md:flex">
+            {email ? (
               <>
-                <Link href="/matches" className={`${outlineLink} inline-flex items-center gap-1.5`}>
-                  Matches
-                  {waiting > 0 && (
-                    <span className="rounded-full bg-brass px-1.5 text-xs font-bold text-felt-dark">
-                      {waiting}
-                      <span className="sr-only"> waiting for you</span>
-                    </span>
-                  )}
-                </Link>
-                <Link
-                  href="/play"
-                  className="rounded bg-brass px-3 py-1 font-bold text-felt-dark hover:bg-brass-dark focus-visible:outline-2 focus-visible:outline-cream"
-                >
-                  Play
-                </Link>
-                <Link
-                  href="/challenges"
-                  className={`${outlineLink} inline-flex items-center gap-1.5`}
-                >
-                  Challenges
-                  {challenged > 0 && (
-                    <span className="rounded-full bg-brass px-1.5 text-xs font-bold text-felt-dark">
-                      {challenged}
-                      <span className="sr-only"> open against you</span>
-                    </span>
-                  )}
-                </Link>
-                <Link href="/report" className={outlineLink}>
-                  Report a result
-                </Link>
+                {onLadder ? (
+                  <>
+                    <NavLink
+                      href="/matches"
+                      className={`${navLink} inline-flex items-center gap-1.5`}
+                    >
+                      Matches
+                      <CountBadge count={waiting} label="waiting for you" />
+                    </NavLink>
+                    <NavLink
+                      href="/challenges"
+                      className={`${navLink} inline-flex items-center gap-1.5`}
+                    >
+                      Challenges
+                      <CountBadge count={challenged} label="open against you" />
+                    </NavLink>
+                    <NavLink href="/report" className={navLink}>
+                      Report a result
+                    </NavLink>
+                    <Button asChild size="sm" className="px-5">
+                      <Link href="/play">Play</Link>
+                    </Button>
+                  </>
+                ) : (
+                  <Button asChild size="sm">
+                    <Link href="/join">Join the ladder</Link>
+                  </Button>
+                )}
+                {isStaff && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/staff">Staff</Link>
+                  </Button>
+                )}
+                <AccountMenu email={email} />
               </>
             ) : (
-              <Link
-                href="/join"
-                className="rounded bg-brass px-2 py-1 font-semibold text-felt-dark hover:bg-brass-dark"
-              >
-                Join the ladder
-              </Link>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/login">Log in</Link>
+              </Button>
             )}
-            <span className="hidden text-cream/70 sm:inline">{email}</span>
-            <form action={logout}>
-              <button type="submit" className={outlineLink}>
-                Log out
-              </button>
-            </form>
           </nav>
-        ) : (
-          <Link href="/login" className={`${outlineLink} text-sm`}>
-            Log in
-          </Link>
-        )}
-      </div>
-    </header>
+
+          <div className="flex items-center gap-1 md:hidden">
+            {!email && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/login">Log in</Link>
+              </Button>
+            )}
+            <MobileMenu {...state} />
+          </div>
+        </div>
+      </header>
+      {email && onLadder && <MobileTabBar waiting={waiting} challenged={challenged} />}
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -14,6 +15,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const barlow = Barlow_Condensed({
+  variable: "--font-barlow",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+});
+
 export const metadata: Metadata = {
   title: "Hove Park Tavern Ladder",
   description: "8-ball challenge ladder at Hove Park Tavern",
@@ -25,11 +32,30 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-GB">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    <html
+      lang="en-GB"
+      className={`dark ${geistSans.variable} ${geistMono.variable} ${barlow.variable}`}
+    >
+      <body className="font-sans antialiased">
+        <a
+          href="#main"
+          className="sr-only z-[60] rounded-md bg-brass px-4 py-2 font-semibold text-felt-dark focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        >
+          Skip to content
+        </a>
         <Providers>
           <SiteHeader />
-          {children}
+          <main id="main" tabIndex={-1} className="outline-none">
+            {children}
+          </main>
+          <Toaster
+            toastOptions={{
+              classNames: {
+                toast: "!bg-felt-dark !text-cream !border-brass/60",
+                actionButton: "!bg-brass !text-felt-dark",
+              },
+            }}
+          />
         </Providers>
       </body>
     </html>
