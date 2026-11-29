@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "challenges": {
+            "admin_audit": {
+                  Row: {
+                    "action": string,"actor_user_id": string | null,"created_at": string,"detail": NonNullable<Json>,"id": number,"target_user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_user_id"?: string | null,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"target_user_id"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_user_id"?: string | null,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"target_user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"challenges": {
                   Row: {
                     "challenger_id": string,"closed_at": string | null,"id": string,"issued_at": string,"opponent_id": string,"play_by": string,"status": Database["public"]['Enums']["challenge_status"]
                   }
@@ -201,14 +215,14 @@ isOneToOne: false
                   ]
                 },"staff_members": {
                   Row: {
-                    "created_at": string,"user_id": string
+                    "created_at": string,"role": Database["public"]['Enums']["staff_role"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"user_id": string
+                    "created_at"?: string,"role"?: Database["public"]['Enums']["staff_role"],"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"user_id"?: string
+                    "created_at"?: string,"role"?: Database["public"]['Enums']["staff_role"],"user_id"?: string
                   }
                   Relationships: [
                     
@@ -236,10 +250,13 @@ isOneToOne: false
                            },
 "resolve_match":
 { Args: { "p_match_id": string,"p_moves"?: Json,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
+                           },
+"set_staff_role":
+{ Args: { "p_actor": string,"p_role": string,"p_target": string }; Returns: undefined
                            }
           }
           Enums: {
-            "challenge_status": "open"|"played"|"forfeited"|"withdrawn","ladder_event_reason": "join"|"match"|"forfeit"|"slip"|"staff_edit","match_rules": "epa"|"international","match_status": "pending"|"confirmed"|"conceded"|"disputed"|"void","notification_kind": "result_confirm_request"|"result_confirm_reminder"|"result_auto_conceded"|"challenge_received"|"challenge_reminder"|"challenge_forfeited"|"slip_warning"|"slipped","player_kind": "self"|"managed"
+            "challenge_status": "open"|"played"|"forfeited"|"withdrawn","ladder_event_reason": "join"|"match"|"forfeit"|"slip"|"staff_edit","match_rules": "epa"|"international","match_status": "pending"|"confirmed"|"conceded"|"disputed"|"void","notification_kind": "result_confirm_request"|"result_confirm_reminder"|"result_auto_conceded"|"challenge_received"|"challenge_reminder"|"challenge_forfeited"|"slip_warning"|"slipped","player_kind": "self"|"managed","staff_role": "staff"|"super_admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -359,7 +376,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "challenge_status": ["open", "played", "forfeited", "withdrawn"],"ladder_event_reason": ["join", "match", "forfeit", "slip", "staff_edit"],"match_rules": ["epa", "international"],"match_status": ["pending", "confirmed", "conceded", "disputed", "void"],"notification_kind": ["result_confirm_request", "result_confirm_reminder", "result_auto_conceded", "challenge_received", "challenge_reminder", "challenge_forfeited", "slip_warning", "slipped"],"player_kind": ["self", "managed"]
+            "challenge_status": ["open", "played", "forfeited", "withdrawn"],"ladder_event_reason": ["join", "match", "forfeit", "slip", "staff_edit"],"match_rules": ["epa", "international"],"match_status": ["pending", "confirmed", "conceded", "disputed", "void"],"notification_kind": ["result_confirm_request", "result_confirm_reminder", "result_auto_conceded", "challenge_received", "challenge_reminder", "challenge_forfeited", "slip_warning", "slipped"],"player_kind": ["self", "managed"],"staff_role": ["staff", "super_admin"]
           }
         }
 } as const

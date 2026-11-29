@@ -81,6 +81,19 @@ SQL, using the secret key or a database superuser (the table isn't writable from
 
 3. They reload the site and see the **Staff** link (`/staff`). Anyone else who opens `/staff` gets a 404.
 
+**Super admins** are staff with `role = 'super_admin'` (for user management). There's no UI to
+make the first one: add yourself with SQL after logging in once:
+
+```sql
+insert into public.staff_members (user_id, role)
+select id, 'super_admin' from auth.users where email = 'you@example.com'
+on conflict (user_id) do update set role = 'super_admin';
+```
+
+After that, roles change only through `public.set_staff_role` (server-side). It refuses to let a
+super admin demote themselves or the last super admin, and records each change in
+`public.admin_audit`. In production Dan runs the insert above in the Supabase dashboard's **SQL Editor**.
+
 **Locally:** run it with psql against the local stack:
 
 ```sh

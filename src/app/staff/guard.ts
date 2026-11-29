@@ -1,9 +1,9 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { requireActor, resolveActor } from "@/server/auth/resolve-actor";
+import { currentStaffRole, requireActor, resolveActor } from "@/server/auth/resolve-actor";
 import { LadderError } from "@/server/ladder/errors";
 import type { Actor } from "@/server/ladder/service";
-import { staffGate, staffLoginHref, type StaffGate } from "@/server/ladder/staff";
+import { staffGate, staffLoginHref, superAdminGate, type StaffGate } from "@/server/ladder/staff";
 import { currentUserAndPlayer } from "../join/current";
 
 async function decide(): Promise<{ gate: StaffGate; actor: Actor | null }> {
@@ -37,5 +37,28 @@ export async function staffPageGuard(path: string): Promise<Actor & { kind: "sta
 export async function requireStaffAction(): Promise<Actor & { kind: "staff" }> {
   const actor = await requireActor();
   if (actor.kind !== "staff") throw new LadderError("forbidden", "Staff only");
+  return actor;
+}
+
+/**
+ * For super-admin pages: logged out → /login?next=<this page>; signed in but not a super admin
+ * (including plain staff) → 404.
+ */
+export async function superAdminPageGuard(path: string): Promise<Actor & { kind: "staff" }> {
+  const { user } = await currentUserAndPlayer();
+  const role = user ? await currentStaffRole() : null;
+  const gate = superAdminGate({ signedIn: !!user, staffRole: role });
+  if (gate === "login") redirect(staffLoginHref(path));
+  const actor = await resolveActor();
+  if (gate === "not_found" || actor?.kind !== "staff") notFound();
+  return actor;
+}
+
+/** For super-admin server actions: re-check on the server every time. */
+export async function requireSuperAdminAction(): Promise<Actor & { kind: "staff" }> {
+  const actor = await requireActor();
+  if (actor.kind !== "staff" || (await currentStaffRole()) !== "super_admin") {
+    throw new LadderError("forbidden", "Super admins only");
+  }
   return actor;
 }

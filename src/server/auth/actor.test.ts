@@ -24,6 +24,12 @@ describe("actorFromRows", () => {
     });
   });
 
+  it("treats a super admin as staff (the role doesn't change the actor)", () => {
+    expect(
+      actorFromRows({ userId: "u4", isStaff: true, staffRole: "super_admin", playerId: "p4" }),
+    ).toEqual({ kind: "staff", userId: "u4" });
+  });
+
   it("returns null when the user is neither staff nor a player", () => {
     expect(actorFromRows({ userId: "u3", isStaff: false, playerId: null })).toBeNull();
   });
