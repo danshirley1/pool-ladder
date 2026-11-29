@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Stop hook: prepends an entry to .agents/handoff.md (format defined in AGENTS.md)
 // for Grok to review, then calls Grok's webhook if .agents/grok-webhook.url exists.
-// Skips turns that changed neither the working tree nor the current task.
+// Only acts when the last message is a task report ("Task <id>: done|blocked|failed")
+// or HEAD moved since the last handoff; other Stops (mid-task, idle /loop ticks) do
+// nothing, so no checks run and Grok isn't woken. Also skips when neither the working
+// tree, HEAD nor the current task changed since the last handoff.
 // Input (stdin): Claude Code Stop hook JSON. Never fails the turn.
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -12,6 +15,7 @@ const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const dir = join(root, ".agents");
 const handoffPath = join(dir, "handoff.md");
 const lastPath = join(dir, ".handoff-last");
+const headPath = join(dir, ".handoff-head");
 const taskSeenPath = join(dir, ".task-seen");
 const webhookPath = join(dir, "grok-webhook.url");
 const webhookSecretPath = join(dir, "grok-webhook.secret");
@@ -69,15 +73,30 @@ try {
 // handoff (e.g. a Q&A-only turn or an idle /loop tick).
 const status = sh("git status --short --untracked-files=all").out;
 const task = existsSync(taskSeenPath) ? readFileSync(taskSeenPath, "utf8").trim() : "";
+const head = sh("git rev-parse --short HEAD").out;
 const fingerprint = createHash("sha256")
   .update(status)
   .update(sh("git diff HEAD").out)
   .update(task)
+  .update(head)
   .digest("hex");
 const lastSeen = existsSync(lastPath) ? readFileSync(lastPath, "utf8").trim() : "";
 if ((!status && !task) || fingerprint === lastSeen) process.exit(0);
 
 const message = lastAssistantText(input);
+const firstLine = (message.split("\n").find((l) => l.trim()) ?? "").replace(/^[#>*\-\s]+/, "");
+const isReport = /^Task\s+\S+?:\s*\**\s*(done|blocked|failed)\b/i.test(
+  firstLine.replace(/[*`]/g, ""),
+);
+const lastHead = existsSync(headPath) ? readFileSync(headPath, "utf8").trim() : "";
+const headMoved = !!head && !!lastHead && head !== lastHead;
+// First run with no recorded HEAD: record it, act only on a report.
+if (!lastHead && head) {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(headPath, head);
+}
+if (!isReport && !headMoved) process.exit(0);
+
 const summary =
   (message.split("\n").find((l) => l.trim()) ?? "")
     .replace(/^[#>*\-\s]+/, "")
@@ -114,9 +133,18 @@ const quoted = message
       .join("\n")
   : "> (not available)";
 
+const commits = lastHead && headMoved ? sh(`git log --oneline ${lastHead}..HEAD`).out : "";
 const entry = `## ${new Date().toISOString()} — ${summary}
 - Task: ${task || "none"}
 - Branch: ${branch}
+- Head: ${head}${
+  commits
+    ? `\n- Commits since last handoff:\n${commits
+        .split("\n")
+        .map((l) => `  - ${l}`)
+        .join("\n")}`
+    : ""
+}
 - Changed: ${changed}
 - Diff:
   \`\`\`
@@ -143,6 +171,7 @@ const entries = [entry, ...prevEntries].slice(0, KEEP);
 mkdirSync(dir, { recursive: true });
 writeFileSync(handoffPath, `${HEADER}\n${entries.join("\n")}`);
 writeFileSync(lastPath, fingerprint);
+if (head) writeFileSync(headPath, head);
 
 // Wake Grok. URL lives in a gitignored file; failures never affect the turn.
 const url = existsSync(webhookPath) ? readFileSync(webhookPath, "utf8").trim() : "";
@@ -159,6 +188,7 @@ if (/^https:\/\//.test(url)) {
         event: "handoff",
         repo: "pool-ladder",
         task: task || null,
+        head: head || null,
         summary,
         checks: failed.length ? "fail" : "pass",
         entry,

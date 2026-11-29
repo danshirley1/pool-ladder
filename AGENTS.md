@@ -73,12 +73,14 @@ Replace the whole file on each review. When `review.md` has a newer timestamp th
 
 A SessionStart hook prompts Claude to start watching for Grok tasks in every new session (when the
 session is rooted at `dev_workspaces`, Claude asks Dan first whether he is working on pool-ladder). Claude arms a Monitor, a local
-script that checks `node .claude/hooks/task-status.mjs` every 2s at no model cost and wakes Claude only
-when `task.md` holds a `ready` task with an id Claude hasn't picked up yet. Claude then runs
-`/grok-tasks`. The Stop hook writes a handoff entry and calls Grok's webhook, and Grok reviews and
-writes the next task. Monitors expire after 30 minutes and Claude re-arms them. Claude can't start
-turns by itself, so the loop only runs while that session is open. (`/loop 2m /grok-tasks` is the
-polling fallback.)
+script that checks `node .claude/hooks/task-status.mjs` every 2s at no model cost. While `task.md` holds
+a `ready` task with an id Claude hasn't claimed, it prints `NEW_TASK <id>`, and repeats it every 30s
+until the task is claimed, so a re-armed Monitor or a second session still catches it. Claude then runs
+`/grok-tasks`, commits when `npm run check` passes (never pushes or amends), and reports. Claude also
+keeps `/loop 2m /grok-tasks` running as a polling fallback. Monitors expire after 30 minutes; Claude
+re-arms both. The Stop hook writes a handoff entry and calls Grok's webhook only when a task report is
+made (`Task <id>: done | blocked | failed`) or HEAD moved; Grok reviews and writes the next task.
+Claude can't start turns by itself, so the loop only runs while that session is open.
 
 ### task.md format (Grok replaces the whole file per task)
 
@@ -105,11 +107,13 @@ reach Claude only when Grok writes them into a task.
 
 ### Webhook (Claude → Grok)
 
-After writing a handoff entry, the Stop hook POSTs to the URL in `.agents/grok-webhook.url` (one
+The Stop hook writes a handoff entry and POSTs only on a task report (`Task <id>: done | blocked |
+failed` as the first line) or when HEAD moved since the last handoff; other Stops do nothing (no
+checks, no webhook). It POSTs to the URL in `.agents/grok-webhook.url` (one
 line, gitignored; no file means no call). If `.agents/grok-webhook.secret` exists (gitignored), its
 contents are sent as `Authorization: Bearer <secret>`. Timeout 10s, failures ignored. Body (JSON):
 
 ```
-{ "event": "handoff", "repo": "pool-ladder", "task": "<id or null>", "summary": "<summary line>",
-  "checks": "pass" | "fail", "entry": "<full markdown entry>" }
+{ "event": "handoff", "repo": "pool-ladder", "task": "<id or null>", "head": "<short sha>",
+  "summary": "<summary line>", "checks": "pass" | "fail", "entry": "<full markdown entry>" }
 ```
