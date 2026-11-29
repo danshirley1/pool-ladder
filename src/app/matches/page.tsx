@@ -75,7 +75,7 @@ export default async function MatchesPage({
           .
         </>
       }
-      width="max-w-xl"
+      width="md"
     >
       {notice && <FlashNotice message={notice} />}
       <div className="space-y-8">

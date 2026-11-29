@@ -25,7 +25,7 @@ truth. Use semantic tokens in new UI; the brand colours exist for accents and ol
 | `muted` / `muted-foreground`      | deep felt / cream 70% | quiet surfaces and text            |
 | `border` / `input`                | brass 30% / 40%       | outlines, fields                   |
 | `ring`                            | brass                 | focus rings (always visible)       |
-| `destructive`                     | warm red `#f0715f`    | errors, dispute/void/withdraw      |
+| `destructive`                     | warm red `#ffb0a3`    | errors, dispute/void/withdraw      |
 | `felt`, `felt-dark`, `felt-light` | greens                | brand                              |
 | `cream`, `brass`, `brass-dark`    | text / accent         | brand                              |
 | `silver`, `bronze`                | rank 2 / rank 3       | podium chips (`src/lib/ui/podium`) |

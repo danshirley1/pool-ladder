@@ -52,9 +52,11 @@ export default async function StaffPlayersPage() {
           className="mb-2 flex items-center gap-2 font-display text-xl font-bold tracking-wide text-brass"
         >
           Everyone
-          <Badge variant="secondary" className="font-sans">
-            {rows?.length ?? 0}
-          </Badge>
+          {rows && (
+            <Badge variant="secondary" className="font-sans">
+              {rows.length}
+            </Badge>
+          )}
         </h2>
         {!rows ? (
           <FormError>Couldn&apos;t load players. Try again in a moment.</FormError>
@@ -132,9 +134,9 @@ export default async function StaffPlayersPage() {
                       <TableCell className="font-display text-base font-bold text-brass tabular-nums">
                         {r.position}
                       </TableCell>
-                      <th scope="row" className="p-2 text-left font-medium">
+                      <TableHead scope="row" className="font-medium text-inherit">
                         {r.displayName}
-                      </th>
+                      </TableHead>
                       <TableCell>{r.managed ? "Managed" : "Self-serve"}</TableCell>
                       <TableCell>{formatLastPlayed(r.lastPlayedAt, now)}</TableCell>
                       <TableCell>

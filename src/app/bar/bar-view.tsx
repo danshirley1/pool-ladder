@@ -87,7 +87,10 @@ export function BarView({
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-[3fr_2fr] gap-[3vh]">
-          <section aria-label="The ladder" className={`${panel} min-h-0 border-brass/50`}>
+          <section
+            aria-label="The ladder"
+            className={`${panel} flex min-h-0 flex-col border-brass/50`}
+          >
             <div className="flex items-baseline justify-between">
               <h2 className={heading}>The board</h2>
               {pages.length > 1 && (
@@ -100,28 +103,46 @@ export function BarView({
               <p className="mt-[2vh] text-[3vh] text-muted-foreground">Nobody on the ladder yet.</p>
             ) : (
               <div
-                className={`mt-[1.5vh] grid gap-x-[3vh] ${columns.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
+                className={cn(
+                  "mt-[1.5vh] grid min-h-0 flex-1 gap-x-[3vh]",
+                  columns.length > 1 ? "grid-cols-2" : "grid-cols-1",
+                )}
               >
                 {columns.map((col, i) => (
-                  <ol key={i} className="space-y-[0.6vh]">
+                  // Rows share the panel height (capped), and each row sizes its text from its own
+                  // height (container query units), so up to PAGE_SIZE rows fit with no overflow.
+                  <ol key={i} className="flex min-h-0 flex-col">
                     {col.map((r) => (
                       <li
                         key={r.playerId}
                         className={cn(
-                          "flex items-center gap-[1.5vh] border-b border-cream/10 pb-[0.4vh]",
-                          columns.length > 1 ? "text-[2.6vh]" : "text-[3.2vh]",
+                          "flex max-h-[6.5vh] min-h-0 flex-[1_1_0] items-center gap-[1.5vh] border-b border-cream/10 [container-type:size]",
                           r.position <= 3 && "font-bold",
                         )}
                       >
                         <span
                           className={cn(
-                            "w-[6vh] text-right font-display text-[1.25em] leading-none font-bold tabular-nums",
+                            "w-[6vh] shrink-0 text-right font-display font-bold tabular-nums",
+                            columns.length > 1
+                              ? "text-[min(3.4vh,78cqh)]"
+                              : "text-[min(4.2vh,78cqh)]",
+                            // After the size: tailwind-merge drops a leading class that precedes one.
+                            "leading-none",
                             podiumTextClass(r.position),
                           )}
                         >
                           {r.position}
                         </span>
-                        <span className={cn("truncate", r.position === 1 && "text-brass")}>
+                        <span
+                          className={cn(
+                            "min-w-0 truncate",
+                            columns.length > 1
+                              ? "text-[min(2.6vh,60cqh)]"
+                              : "text-[min(3.2vh,60cqh)]",
+                            "leading-tight",
+                            r.position === 1 && "text-brass",
+                          )}
+                        >
                           {r.name}
                         </span>
                       </li>
@@ -132,13 +153,13 @@ export function BarView({
             )}
           </section>
 
-          <div className="flex min-h-0 flex-col gap-[3vh]">
+          <div className="flex min-h-0 flex-col gap-[2vh] overflow-hidden">
             <section aria-label="Open challenges" className={`${panel} border-brass/40`}>
               <h2 className={heading}>Open challenges</h2>
               {data.challenges.length === 0 ? (
                 <p className="mt-[1vh] text-[2.4vh] text-muted-foreground">No open challenges.</p>
               ) : (
-                <ul className="mt-[1vh] space-y-[0.8vh] text-[2.4vh]">
+                <ul className="mt-[1vh] space-y-[0.6vh] text-[2.3vh] leading-snug">
                   {data.challenges.map((c) => (
                     <li key={c.id} className="flex justify-between gap-[2vh]">
                       <span className="truncate">
@@ -162,7 +183,7 @@ export function BarView({
               {data.results.length === 0 ? (
                 <p className="mt-[1vh] text-[2.4vh] text-muted-foreground">No results yet.</p>
               ) : (
-                <ul className="mt-[1vh] space-y-[0.8vh] text-[2.4vh]">
+                <ul className="mt-[1vh] space-y-[0.6vh] text-[2.3vh] leading-snug">
                   {data.results.map((r) => (
                     <li key={r.id} className="flex justify-between gap-[2vh]">
                       <span className="truncate">

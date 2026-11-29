@@ -110,7 +110,8 @@
   --muted-foreground: rgb(246 239 220 / 70%);
   --accent: #16613f;
   --accent-foreground: #f6efdc;
-  --destructive: #f0715f;
+  /* Light enough for 4.5:1 as FormError text (on a 10% tint over felt) and on destructive buttons. */
+  --destructive: #ffb0a3;
   --border: rgb(212 169 60 / 30%);
   --input: rgb(212 169 60 / 40%);
   --ring: #d4a93c;
@@ -118,7 +119,7 @@
   --chart-2: #f6efdc;
   --chart-3: #16613f;
   --chart-4: #a8822a;
-  --chart-5: #f0715f;
+  --chart-5: #ffb0a3;
   --radius: 0.625rem;
   --sidebar: #0a3324;
   --sidebar-foreground: #f6efdc;

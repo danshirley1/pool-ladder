@@ -16,20 +16,6 @@ const WIDTHS: Record<PageWidth, string> = {
   lg: "max-w-2xl",
 };
 
-/** Legacy `max-w-*` values that pages still pass to FeltPage. */
-const LEGACY_WIDTHS: Record<string, PageWidth> = {
-  "max-w-sm": "sm",
-  "max-w-md": "sm",
-  "max-w-xl": "md",
-  "max-w-2xl": "lg",
-};
-
-function widthClass(width: string): string {
-  if (width in WIDTHS) return WIDTHS[width as PageWidth];
-  const preset = LEGACY_WIDTHS[width];
-  return preset ? WIDTHS[preset] : width;
-}
-
 /** Centred page column. The felt background comes from <body>. */
 export function PageContainer({
   width = "sm",
@@ -55,10 +41,7 @@ export function PageHeader({ title, intro }: { title: string; intro?: ReactNode 
   );
 }
 
-/**
- * Titled page. `width` takes a preset (sm/md/lg) or one of the legacy `max-w-*` classes.
- * Used by /login, /join, /report and most list pages.
- */
+/** Titled page with a width preset (sm/md/lg). Used by /login, /join, /report and most list pages. */
 export function FeltPage({
   title,
   intro,
@@ -67,11 +50,11 @@ export function FeltPage({
 }: {
   title: string;
   intro?: ReactNode;
-  width?: string;
+  width?: PageWidth;
   children: ReactNode;
 }) {
   return (
-    <div className={cn("mx-auto w-full px-4 py-6 text-cream", widthClass(width))}>
+    <div className={cn("mx-auto w-full px-4 py-6 text-cream", WIDTHS[width])}>
       <PageHeader title={title} intro={intro} />
       {children}
     </div>

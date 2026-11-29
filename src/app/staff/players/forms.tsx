@@ -69,7 +69,7 @@ export function ToggleActive({
             size="sm"
             variant="outline"
             aria-label={`Mark inactive: ${name}`}
-            className="border-destructive/60 text-destructive hover:bg-destructive/15 hover:text-destructive"
+            className="h-11 border-destructive/60 md:h-9 text-destructive hover:bg-destructive/15 hover:text-destructive"
           >
             Mark inactive
           </Button>
@@ -97,6 +97,7 @@ export function ToggleActive({
         variant="outline"
         disabled={pending}
         aria-label={`Mark active: ${name}`}
+        className="h-11 md:h-9"
       >
         {pending ? "…" : "Mark active"}
       </Button>
