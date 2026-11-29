@@ -126,5 +126,11 @@ describe("reviseBlock", () => {
     expect(reviseBlock("m9", "m9")).toBeNull();
     expect(reviseBlock("m1", "m9")).toBe(LATER_RESULTS_MESSAGE);
     expect(reviseBlock("m1", null)).toBe(LATER_RESULTS_MESSAGE);
+    expect(reviseBlock("m1", "m9", "confirmed")).toBe(LATER_RESULTS_MESSAGE);
+  });
+
+  it("never blocks adjusting a void, even when it isn't the latest", () => {
+    expect(reviseBlock("v1", "m9", "void")).toBeNull();
+    expect(reviseBlock("v1", null, "void")).toBeNull();
   });
 });

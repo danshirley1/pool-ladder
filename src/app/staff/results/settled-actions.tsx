@@ -39,7 +39,7 @@ const btn = "h-11 w-full justify-center whitespace-nowrap md:h-9";
 const danger =
   "border-destructive/60 text-destructive hover:bg-destructive/15 hover:text-destructive";
 
-function AdjustDialog({ seed }: { seed: AdjustSeed }) {
+function AdjustDialog({ seed, voided = false }: { seed: AdjustSeed; voided?: boolean }) {
   const [state, action, pending] = useActionState(staffAdjustAction, initial);
   const [open, setOpen] = useState(false);
   const v = state.values ?? {};
@@ -62,8 +62,10 @@ function AdjustDialog({ seed }: { seed: AdjustSeed }) {
               Adjust result
             </DialogTitle>
             <DialogDescription className="text-cream/80">
-              {seed.challengerName} vs {seed.opponentName}. The players can&apos;t be changed. The
-              ladder is recalculated as if this had been the result.
+              {seed.challengerName} vs {seed.opponentName}. The players can&apos;t be changed.{" "}
+              {voided
+                ? "This puts the result back as confirmed and applies it to the current ladder."
+                : "The ladder is recalculated as if this had been the result."}
             </DialogDescription>
           </DialogHeader>
 
@@ -164,7 +166,23 @@ function VoidSettled({ seed }: { seed: AdjustSeed }) {
  * Adjust and Void for a confirmed/conceded row. Only the most recent settled result can be
  * changed; older rows show the controls disabled with the reason once.
  */
-export function SettledActions({ seed, block }: { seed: AdjustSeed; block: string | null }) {
+/** Adjust and Void for a settled row; a void row gets Adjust only (never blocked). */
+export function SettledActions({
+  seed,
+  block,
+  voided = false,
+}: {
+  seed: AdjustSeed;
+  block: string | null;
+  voided?: boolean;
+}) {
+  if (voided) {
+    return (
+      <div className="flex w-full flex-col gap-2 md:w-40">
+        <AdjustDialog seed={seed} voided />
+      </div>
+    );
+  }
   if (block) {
     return (
       <div className="flex w-full flex-col gap-2 md:w-40">

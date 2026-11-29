@@ -283,8 +283,9 @@ export async function voidResult(db: Admin, actor: Actor, matchId: string) {
 }
 
 /**
- * Staff correct a settled result (winner, frames, rules, date). The players can't change. The old
- * moves are reversed and the corrected result applied against that board.
+ * Staff correct a settled result (winner, frames, rules, date), or bring back a voided one. The
+ * players can't change. The old moves are reversed and the corrected result applied against that
+ * board. A void has no live moves, so adjusting it confirms it and applies it to the current board.
  */
 export async function adjustResult(
   db: Admin,
@@ -294,8 +295,8 @@ export async function adjustResult(
 ) {
   if (actor.kind !== "staff") throw new LadderError("forbidden", "Staff only");
   const match = await getMatch(db, matchId);
-  if (match.status !== "confirmed" && match.status !== "conceded") {
-    throw new LadderError("not_open", "Only confirmed results can be adjusted");
+  if (!adjustableStatus(match.status)) {
+    throw new LadderError("not_open", "Only confirmed or void results can be adjusted");
   }
   if (input.playerAId !== match.challenger_id || input.playerBId !== match.opponent_id) {
     throw new LadderError("invalid", "The players in a result can't be changed");
@@ -308,6 +309,11 @@ export async function adjustResult(
     rules: input.rules,
     playedAt: input.playedAt,
   });
+}
+
+/** Statuses staff can adjust: settled results, and voids (which come back as confirmed). */
+export function adjustableStatus(status: string): boolean {
+  return status === "confirmed" || status === "conceded" || status === "void";
 }
 
 export type ReviseChange =
@@ -379,7 +385,7 @@ function supabaseReviseStore(db: Admin): ReviseStore {
 
 const REVISE_ERRORS: [string, LadderError["code"], string][] = [
   ["later_results_applied", "not_open", LATER_RESULTS_MESSAGE],
-  ["match_not_settled", "not_open", "Only confirmed results can be changed here"],
+  ["match_not_settled", "not_open", "Only confirmed or void results can be changed here"],
   ["invalid_result", "invalid", "Winner must have more frames"],
 ];
 

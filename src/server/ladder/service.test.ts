@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { reviseSettledWith } = await import("./service");
+const { adjustableStatus, reviseSettledWith } = await import("./service");
 import type { ReviseChange, ReviseStore } from "./service";
 import { LATER_RESULTS_MESSAGE, type MatchEvent } from "./revise";
 
@@ -66,6 +66,49 @@ describe("reviseSettledWith", () => {
     expect(calls[0]!.moves).toEqual([]);
   });
 
+  it("adjusting a void applies the result to the current board (no live moves to reverse)", async () => {
+    // Voided after settling: its match group was reversed by staff_edits, so a is back at 3, b at 5.
+    const T2 = "2026-11-21T10:00:00.000Z";
+    const voided: MatchEvent[] = [
+      ...group,
+      { id: 3, matchId: "m1", playerId: "a", from: 5, to: 3, reason: "staff_edit", createdAt: T2 },
+      { id: 4, matchId: "m1", playerId: "b", from: 3, to: 5, reason: "staff_edit", createdAt: T2 },
+    ];
+    const current = [
+      { id: "p1", position: 1 },
+      { id: "p2", position: 2 },
+      { id: "a", position: 3 },
+      { id: "p4", position: 4 },
+      { id: "b", position: 5 },
+    ];
+    const { store, calls } = fake([null], {
+      boardRows: async () => current,
+      matchEvents: async () => voided,
+    });
+    await reviseSettledWith(store, match, adjust("b"));
+    expect(calls[0]!.moves).toEqual([
+      { playerId: "b", from: 5, to: 3 },
+      { playerId: "a", from: 3, to: 5 },
+    ]);
+  });
+
+  it("adjusting a void that never moved anyone uses the current board", async () => {
+    const current = [
+      { id: "p1", position: 1 },
+      { id: "a", position: 2 },
+      { id: "b", position: 3 },
+    ];
+    const { store, calls } = fake([null], {
+      boardRows: async () => current,
+      matchEvents: async () => [],
+    });
+    await reviseSettledWith(store, match, adjust("b"));
+    expect(calls[0]!.moves).toEqual([
+      { playerId: "b", from: 3, to: 2 },
+      { playerId: "a", from: 2, to: 3 },
+    ]);
+  });
+
   it("retries on stale_board from the RPC", async () => {
     const { store, calls } = fake([{ message: "stale_board" }, null]);
     await reviseSettledWith(store, match, adjust("b"));
@@ -97,7 +140,7 @@ describe("reviseSettledWith", () => {
 
   it.each([
     ["later_results_applied", "not_open", LATER_RESULTS_MESSAGE],
-    ["match_not_settled", "not_open", "Only confirmed results can be changed here"],
+    ["match_not_settled", "not_open", "Only confirmed or void results can be changed here"],
     ["invalid_result", "invalid", "Winner must have more frames"],
   ])("maps %s", async (marker, code, message) => {
     const { store } = fake([{ message: `ERROR: ${marker}` }]);
@@ -112,5 +155,15 @@ describe("reviseSettledWith", () => {
     await expect(reviseSettledWith(store, match, { void: true })).rejects.toThrow(
       "connection reset",
     );
+  });
+});
+
+describe("adjustableStatus", () => {
+  it("allows confirmed, conceded and void", () => {
+    expect(["confirmed", "conceded", "void"].every(adjustableStatus)).toBe(true);
+  });
+  it("refuses pending and disputed", () => {
+    expect(adjustableStatus("pending")).toBe(false);
+    expect(adjustableStatus("disputed")).toBe(false);
   });
 });

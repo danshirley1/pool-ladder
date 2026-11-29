@@ -63,7 +63,15 @@ export function reverseBoard(
 export const LATER_RESULTS_MESSAGE =
   "Later results have already been applied. Change or void the most recent result first.";
 
-/** Why a settled row can't be revised, or null if it's the most recent settled result. */
-export function reviseBlock(matchId: string, latestSettledId: string | null): string | null {
+/**
+ * Why a row can't be revised, or null. A void can always be adjusted (nothing to reverse). A
+ * confirmed/conceded row only when it's the most recent of those (voids don't count as later).
+ */
+export function reviseBlock(
+  matchId: string,
+  latestSettledId: string | null,
+  status?: string,
+): string | null {
+  if (status === "void") return null;
   return matchId === latestSettledId ? null : LATER_RESULTS_MESSAGE;
 }

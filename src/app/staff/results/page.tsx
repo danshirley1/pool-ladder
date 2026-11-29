@@ -83,12 +83,13 @@ export default async function StaffResultsPage({
   const today = londonDate(new Date());
   const actions = Object.fromEntries(
     (settled ?? [])
-      .filter((r) => r.status === "confirmed" || r.status === "conceded")
+      .filter((r) => r.status === "confirmed" || r.status === "conceded" || r.status === "void")
       .map((r) => [
         r.id,
         <SettledActions
           key={r.id}
-          block={reviseBlock(r.id, latestSettledId)}
+          voided={r.status === "void"}
+          block={reviseBlock(r.id, latestSettledId, r.status)}
           seed={{
             matchId: r.id,
             challengerId: r.challengerId,
@@ -137,8 +138,9 @@ export default async function StaffResultsPage({
           Results
         </h2>
         <p className="mb-3 text-sm text-muted-foreground">
-          Confirmed, conceded and void results, newest first. Only the most recent confirmed result
-          can be adjusted or voided.
+          Confirmed, conceded and void results, newest first. A voided result can be adjusted, which
+          puts it back as confirmed and applies it to the current board. Only the most recent
+          confirmed or conceded result can be adjusted or voided.
         </p>
         {!settled ? (
           <FormError>Couldn&apos;t load results. Try again in a moment.</FormError>

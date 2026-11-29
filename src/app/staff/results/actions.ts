@@ -94,7 +94,7 @@ export async function staffVoidSettledAction(
 const ADJUST_FIELDS = ["winner", "myFrames", "opponentFrames", "rules", "playedOn"];
 
 /**
- * Correct a confirmed/conceded result. The players come from hidden fields and are checked
+ * Correct a confirmed/conceded result, or bring back a void (it becomes confirmed). The players come from hidden fields and are checked
  * against the match on the server, so they can't be changed. Player A is the challenger.
  */
 export async function staffAdjustAction(
