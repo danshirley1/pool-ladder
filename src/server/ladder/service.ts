@@ -5,6 +5,13 @@ import { LADDER_RULES } from "@/lib/ladder/rules";
 import type { Database } from "@/lib/supabase/database.types";
 import { ALREADY_ON_LADDER, fail, isUniqueViolation, LadderError } from "./errors";
 import { inactiveReportError, reportResultInput, type ReportResultInput } from "./report";
+import {
+  LATER_RESULTS_MESSAGE,
+  liveMatchGroup,
+  reverseBoard,
+  StaleBoardError,
+  type MatchEvent,
+} from "./revise";
 
 export { LadderError } from "./errors";
 export { reportResultInput, type ReportResultInput } from "./report";
@@ -261,10 +268,156 @@ export async function disputeResult(db: Admin, actor: Actor, matchId: string) {
   fail(nErr);
 }
 
-/** Staff throw a result out (e.g. after a dispute). Nobody moves. */
+/**
+ * Staff throw a result out. Pending/disputed: closed via resolve_match, nobody moves. Confirmed/
+ * conceded: the ladder moves are reversed (most recent settled result only).
+ */
 export async function voidResult(db: Admin, actor: Actor, matchId: string) {
   if (actor.kind !== "staff") throw new LadderError("forbidden", "Staff only");
-  await resolve(db, await getMatch(db, matchId), "void");
+  const match = await getMatch(db, matchId);
+  if (match.status === "confirmed" || match.status === "conceded") {
+    await reviseSettledWith(supabaseReviseStore(db), match, { void: true });
+    return;
+  }
+  await resolve(db, match, "void");
+}
+
+/**
+ * Staff correct a settled result (winner, frames, rules, date). The players can't change. The old
+ * moves are reversed and the corrected result applied against that board.
+ */
+export async function adjustResult(
+  db: Admin,
+  actor: Actor,
+  matchId: string,
+  input: ReportResultInput,
+) {
+  if (actor.kind !== "staff") throw new LadderError("forbidden", "Staff only");
+  const match = await getMatch(db, matchId);
+  if (match.status !== "confirmed" && match.status !== "conceded") {
+    throw new LadderError("not_open", "Only confirmed results can be adjusted");
+  }
+  if (input.playerAId !== match.challenger_id || input.playerBId !== match.opponent_id) {
+    throw new LadderError("invalid", "The players in a result can't be changed");
+  }
+  await reviseSettledWith(supabaseReviseStore(db), match, {
+    void: false,
+    winnerId: input.winnerId,
+    challengerFrames: input.playerAFrames,
+    opponentFrames: input.playerBFrames,
+    rules: input.rules,
+    playedAt: input.playedAt,
+  });
+}
+
+export type ReviseChange =
+  | { void: true }
+  | {
+      void: false;
+      winnerId: string;
+      challengerFrames: number;
+      opponentFrames: number;
+      rules: "epa" | "international";
+      playedAt: Date;
+    };
+
+/** What revising a settled result needs; Supabase in production, a fake in tests. */
+export type ReviseStore = {
+  boardRows(): Promise<{ id: string; position: number }[]>;
+  matchEvents(matchId: string): Promise<MatchEvent[]>;
+  revise(args: {
+    matchId: string;
+    change: ReviseChange;
+    moves: Move[];
+  }): Promise<{ error: { message: string; code?: string } | null }>;
+};
+
+function supabaseReviseStore(db: Admin): ReviseStore {
+  return {
+    async boardRows() {
+      const { data, error } = await db.from("players").select("id, position").order("position");
+      fail(error);
+      return data ?? [];
+    },
+    async matchEvents(matchId) {
+      const { data, error } = await db
+        .from("ladder_events")
+        .select("id, match_id, player_id, from_position, to_position, reason, created_at")
+        .eq("match_id", matchId)
+        .in("reason", ["match", "staff_edit"]);
+      fail(error);
+      return (data ?? []).map((e) => ({
+        id: e.id,
+        matchId: e.match_id as string,
+        playerId: e.player_id,
+        from: e.from_position,
+        to: e.to_position,
+        reason: e.reason as MatchEvent["reason"],
+        createdAt: e.created_at,
+      }));
+    },
+    async revise({ matchId, change, moves }) {
+      const { error } = await db.rpc(
+        "revise_settled_match",
+        change.void
+          ? { p_match_id: matchId, p_void: true }
+          : {
+              p_match_id: matchId,
+              p_void: false,
+              p_winner_id: change.winnerId,
+              p_challenger_frames: change.challengerFrames,
+              p_opponent_frames: change.opponentFrames,
+              p_rules: change.rules,
+              p_played_at: change.playedAt.toISOString(),
+              p_moves: moves,
+            },
+      );
+      return { error };
+    },
+  };
+}
+
+const REVISE_ERRORS: [string, LadderError["code"], string][] = [
+  ["later_results_applied", "not_open", LATER_RESULTS_MESSAGE],
+  ["match_not_settled", "not_open", "Only confirmed results can be changed here"],
+  ["invalid_result", "invalid", "Winner must have more frames"],
+];
+
+/**
+ * Void or adjust a settled match: reverse its live moves, then (adjust) apply the corrected result
+ * against that board, in one SQL transaction. Retries if the board changes in between.
+ */
+export async function reviseSettledWith(
+  store: ReviseStore,
+  match: Pick<MatchRow, "id" | "challenger_id" | "opponent_id">,
+  change: ReviseChange,
+) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let moves: Move[] = [];
+    if (!change.void) {
+      const [rows, events] = await Promise.all([store.boardRows(), store.matchEvents(match.id)]);
+      let board: Board;
+      try {
+        board = reverseBoard(rows, liveMatchGroup(events));
+      } catch (e) {
+        if (e instanceof StaleBoardError) continue;
+        throw e;
+      }
+      const loserId =
+        change.winnerId === match.challenger_id ? match.opponent_id : match.challenger_id;
+      moves = applyResult(board, { winnerId: change.winnerId, loserId }).moves;
+    }
+    const { error } = await store.revise({ matchId: match.id, change, moves });
+    if (!error) return;
+    if (error.message.includes("stale_board")) continue;
+    for (const [marker, code, message] of REVISE_ERRORS) {
+      if (error.message.includes(marker)) {
+        throw Object.assign(new LadderError(code, message), { cause: error });
+      }
+    }
+    fail(error);
+  }
+  throw new LadderError("stale_board", "Ladder kept changing; try again");
 }
 
 /** Staff add a managed player (no login of their own); they join at the foot. */

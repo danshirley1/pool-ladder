@@ -102,7 +102,7 @@ export function QueueList({ rows }: { rows: QueueRow[] }) {
   if (rows.length === 0) {
     return (
       <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
-        <EmptyDescription className="text-cream/80">Nothing waiting. 🎱</EmptyDescription>
+        <EmptyDescription className="text-cream/80">Nothing waiting.</EmptyDescription>
       </Empty>
     );
   }

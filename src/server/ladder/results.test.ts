@@ -93,6 +93,15 @@ describe("toResultRow", () => {
     ...o,
   });
 
+  it("labels void clearly with no movement (staff list only)", () => {
+    expect(toResultRow(raw({ status: "void" }))).toMatchObject({
+      status: "void",
+      statusLabel: "Void",
+      tone: "void",
+      movement: null,
+    });
+  });
+
   it("shows winner vs loser with their frames", () => {
     expect(toResultRow(raw())).toMatchObject({
       winnerName: "Cat",

@@ -251,6 +251,9 @@ isOneToOne: false
 "resolve_match":
 { Args: { "p_match_id": string,"p_moves"?: Json,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
                            },
+"revise_settled_match":
+{ Args: { "p_challenger_frames"?: number,"p_match_id": string,"p_moves"?: Json,"p_opponent_frames"?: number,"p_played_at"?: string,"p_rules"?: Database["public"]['Enums']["match_rules"],"p_void": boolean,"p_winner_id"?: string }; Returns: undefined
+                           },
 "set_staff_role":
 { Args: { "p_actor": string,"p_role": string,"p_target": string }; Returns: undefined
                            }

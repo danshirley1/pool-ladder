@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { LadderError, ladderErrorMessage } from "@/server/ladder/errors";
 import { parseReportForm } from "@/server/ladder/report";
-import { confirmResult, reportResult, voidResult } from "@/server/ladder/service";
+import { adjustResult, confirmResult, reportResult, voidResult } from "@/server/ladder/service";
 import { requireStaffAction } from "../guard";
 
 export type StaffFormState = { error: string | null; values?: Record<string, string> };
@@ -55,7 +55,7 @@ export async function enterResultAction(
 async function settle(
   formData: FormData,
   run: typeof confirmResult,
-  notice: "result_confirmed" | "result_voided",
+  notice: "result_confirmed" | "result_voided" | "result_voided_settled",
 ): Promise<StaffFormState> {
   try {
     const id = matchId.parse(formData.get("matchId"));
@@ -81,4 +81,38 @@ export async function staffVoidAction(
   formData: FormData,
 ): Promise<StaffFormState> {
   return settle(formData, voidResult, "result_voided");
+}
+
+/** Void a confirmed/conceded result: its ladder moves are reversed (most recent only). */
+export async function staffVoidSettledAction(
+  _prev: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return settle(formData, voidResult, "result_voided_settled");
+}
+
+const ADJUST_FIELDS = ["winner", "myFrames", "opponentFrames", "rules", "playedOn"];
+
+/**
+ * Correct a confirmed/conceded result. The players come from hidden fields and are checked
+ * against the match on the server, so they can't be changed. Player A is the challenger.
+ */
+export async function staffAdjustAction(
+  _prev: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  const values = Object.fromEntries(ADJUST_FIELDS.map((f) => [f, String(formData.get(f) ?? "")]));
+  try {
+    const id = matchId.parse(formData.get("matchId"));
+    const actor = await requireStaffAction();
+    const a = playerId.parse(formData.get("playerAId"));
+    const parsed = parseReportForm(formData, { myPlayerId: a });
+    if (!parsed.success) return { error: ladderErrorMessage(parsed.error), values };
+    await adjustResult(createAdminClient(), actor, id, parsed.data);
+  } catch (e) {
+    logUnexpected("[staff] adjust result failed", e);
+    return { error: ladderErrorMessage(e), values };
+  }
+  revalidateResults();
+  redirect("/staff/results?notice=result_adjusted");
 }

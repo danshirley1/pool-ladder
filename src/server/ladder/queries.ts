@@ -8,6 +8,7 @@ import { fetchAllPages } from "./paginate";
 import type { SnapshotRow, WindowMatch } from "./prizes";
 import type { QueueRaw } from "./queue";
 import type { ResultCursor, ResultRaw, ResultStatus } from "./results";
+import { liveGroupsByMatch } from "./revise";
 
 /** Ids are interpolated into PostgREST filters; refuse anything that isn't a uuid. */
 const assertUuid = (id: string, what: string) => {
@@ -142,10 +143,12 @@ export async function getResults(
   const playerIds = [...new Set(page.flatMap((m) => [m.challenger_id, m.opponent_id]))];
   const [players, events] = await Promise.all([
     db.from("players").select("id, display_name").in("id", playerIds),
+    // Both reasons: a staff revise reverses a match's moves (staff_edit) and may add a new group;
+    // movement text uses only the live group (liveGroupsByMatch).
     db
       .from("ladder_events")
-      .select("match_id, player_id, from_position, to_position")
-      .eq("reason", "match")
+      .select("id, match_id, player_id, from_position, to_position, reason, created_at")
+      .in("reason", ["match", "staff_edit"])
       .in(
         "match_id",
         page.map((m) => m.id),
@@ -155,11 +158,21 @@ export async function getResults(
   if (events.error) throw new Error(events.error.message);
 
   const name = new Map((players.data ?? []).map((p) => [p.id, p.display_name]));
+  const live = liveGroupsByMatch(
+    (events.data ?? []).map((e) => ({
+      id: e.id,
+      matchId: e.match_id as string,
+      playerId: e.player_id,
+      from: e.from_position,
+      to: e.to_position,
+      reason: e.reason as "match" | "staff_edit",
+      createdAt: e.created_at,
+    })),
+  );
   const move = new Map(
-    (events.data ?? []).map((e) => [
-      `${e.match_id}:${e.player_id}`,
-      { from: e.from_position, to: e.to_position },
-    ]),
+    [...live.values()]
+      .flat()
+      .map((e) => [`${e.matchId}:${e.playerId}`, { from: e.from, to: e.to }]),
   );
 
   const rows: ResultRaw[] = page.map((m) => ({
@@ -181,6 +194,25 @@ export async function getResults(
     rows,
     next: (data ?? []).length > limit ? { playedAt: last.played_at, id: last.id } : null,
   };
+}
+
+/**
+ * The most recent settled (confirmed/conceded) result, by (resolved_at, id): the only one staff
+ * may void or adjust (revise_settled_match enforces the same rule).
+ */
+export async function getLatestSettledMatchId(
+  db: SupabaseClient<Database>,
+): Promise<string | null> {
+  const { data, error } = await db
+    .from("matches")
+    .select("id")
+    .in("status", ["confirmed", "conceded"])
+    .order("resolved_at", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.id ?? null;
 }
 
 /** Pending and disputed results for the staff queue, oldest report first. */

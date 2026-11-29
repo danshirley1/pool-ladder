@@ -81,22 +81,24 @@ export type ResultRow = {
   rules: string;
   status: ResultStatus;
   statusLabel: string;
-  tone: "confirmed" | "waiting" | "disputed";
+  tone: "confirmed" | "waiting" | "disputed" | "void";
   /** e.g. "Ann moved up from #5 to #3"; confirmed/conceded only. */
   movement: string | null;
 };
 
-const STATUS: Record<Exclude<ResultStatus, "void">, { label: string; tone: ResultRow["tone"] }> = {
+const STATUS: Record<ResultStatus, { label: string; tone: ResultRow["tone"] }> = {
   confirmed: { label: "Confirmed", tone: "confirmed" },
   conceded: { label: "Conceded (not confirmed in time)", tone: "confirmed" },
   pending: { label: "Waiting for confirmation", tone: "waiting" },
   disputed: { label: "Disputed", tone: "disputed" },
+  // Staff list only; public results never include void (statusesFor).
+  void: { label: "Void", tone: "void" },
 };
 
 export function toResultRow(r: ResultRaw): ResultRow {
   const challengerWon = r.winnerId === r.challengerId;
   const winnerName = challengerWon ? r.challengerName : r.opponentName;
-  const s = STATUS[r.status === "void" ? "disputed" : r.status];
+  const s = STATUS[r.status];
   const settled = r.status === "confirmed" || r.status === "conceded";
   const move = r.winnerMove;
   const movement =
