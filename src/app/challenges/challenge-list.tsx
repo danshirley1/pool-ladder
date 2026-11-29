@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
-import type { ChallengeInbox, ChallengeView } from "@/server/ladder/challenges-view";
+import type { ChallengeView } from "@/server/ladder/challenges-view";
 import { withdrawChallengeAction, type WithdrawState } from "./actions";
 
 const initial: WithdrawState = { error: null };
@@ -114,83 +114,89 @@ function QuietEmpty({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-export function ChallengeList({ youChallenged, challengedYou, recent }: ChallengeInbox) {
+export function ChallengedYouSection({ challengedYou }: { challengedYou: ChallengeView[] }) {
   return (
-    <div className="space-y-8">
-      <Section
-        title="Challenged you"
-        empty={<QuietEmpty>Nobody has challenged you.</QuietEmpty>}
-        count={challengedYou.length}
-      >
-        <ul className="space-y-3">
-          {challengedYou.map((c) => (
-            <li key={c.challengeId}>
-              <Card className={openCard}>
-                <p className="font-semibold">
-                  <span className="text-brass">{c.otherName}</span> challenged you
-                </p>
-                <Meta c={c} />
-                <div>
-                  <Button asChild>
-                    <Link href={`/report?opponent=${encodeURIComponent(c.otherId)}`}>
-                      Report result
-                    </Link>
-                  </Button>
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      </Section>
+    <Section
+      title="Challenged you"
+      empty={<QuietEmpty>Nobody has challenged you.</QuietEmpty>}
+      count={challengedYou.length}
+    >
+      <ul className="space-y-3">
+        {challengedYou.map((c) => (
+          <li key={c.challengeId}>
+            <Card className={openCard}>
+              <p className="font-semibold">
+                <span className="text-brass">{c.otherName}</span> challenged you
+              </p>
+              <Meta c={c} />
+              <div>
+                <Button asChild>
+                  <Link href={`/report?opponent=${encodeURIComponent(c.otherId)}`}>
+                    Report result
+                  </Link>
+                </Button>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
 
-      <Section
-        title="You challenged"
-        empty={
-          <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
-            <EmptyDescription className="text-cream/80">
-              No open challenges. Challenge someone from the board.
-            </EmptyDescription>
-            <EmptyContent>
-              <Button asChild variant="outline">
-                <Link href="/">Go to the board</Link>
-              </Button>
-            </EmptyContent>
-          </Empty>
-        }
-        count={youChallenged.length}
-      >
-        <ul className="space-y-3">
-          {youChallenged.map((c) => (
-            <WithdrawCard key={c.challengeId} c={c} />
-          ))}
-        </ul>
-      </Section>
+export function YouChallengedSection({ youChallenged }: { youChallenged: ChallengeView[] }) {
+  return (
+    <Section
+      title="You challenged"
+      empty={
+        <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
+          <EmptyDescription className="text-cream/80">
+            No open challenges. Challenge someone from the board.
+          </EmptyDescription>
+          <EmptyContent>
+            <Button asChild variant="outline">
+              <Link href="/">Go to the board</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
+      }
+      count={youChallenged.length}
+    >
+      <ul className="space-y-3">
+        {youChallenged.map((c) => (
+          <WithdrawCard key={c.challengeId} c={c} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
 
-      <Section
-        title="Recent"
-        empty={<QuietEmpty>No past challenges yet.</QuietEmpty>}
-        count={recent.length}
-      >
-        <ul className="space-y-2">
-          {recent.map((c) => (
-            <li key={c.challengeId}>
-              <Card size="sm" className="border border-cream/10 bg-felt-dark/40 px-4 ring-0">
-                <p>
-                  {c.iChallenged ? "You challenged " : ""}
-                  <span className="font-medium">{c.otherName}</span>
-                  {c.iChallenged ? "" : " challenged you"}
-                </p>
-                <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
-                  <span>{c.issuedOn}</span>
-                  <Badge variant="outline" className="border-cream/20 text-cream/70">
-                    {c.statusLabel}
-                  </Badge>
-                </p>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      </Section>
-    </div>
+export function RecentChallengesSection({ recent }: { recent: ChallengeView[] }) {
+  return (
+    <Section
+      title="Recent"
+      empty={<QuietEmpty>No past challenges yet.</QuietEmpty>}
+      count={recent.length}
+    >
+      <ul className="space-y-2">
+        {recent.map((c) => (
+          <li key={c.challengeId}>
+            <Card size="sm" className="border border-cream/10 bg-felt-dark/40 px-4 ring-0">
+              <p>
+                {c.iChallenged ? "You challenged " : ""}
+                <span className="font-medium">{c.otherName}</span>
+                {c.iChallenged ? "" : " challenged you"}
+              </p>
+              <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                <span>{c.issuedOn}</span>
+                <Badge variant="outline" className="border-cream/20 text-cream/70">
+                  {c.statusLabel}
+                </Badge>
+              </p>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }

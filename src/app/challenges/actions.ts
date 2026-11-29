@@ -27,7 +27,7 @@ export async function issueChallengeAction(
     return { error: ladderErrorMessage(e), sent: false };
   }
   revalidatePath("/");
-  revalidatePath("/challenges");
+  revalidatePath("/matches");
   return { error: null, sent: true };
 }
 
@@ -45,6 +45,6 @@ export async function withdrawChallengeAction(
     return { error: ladderErrorMessage(e) };
   }
   revalidatePath("/");
-  revalidatePath("/challenges");
-  redirect("/challenges?notice=challenge_withdrawn");
+  revalidatePath("/matches");
+  redirect("/matches?notice=challenge_withdrawn");
 }

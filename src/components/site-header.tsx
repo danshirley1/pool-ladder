@@ -96,14 +96,7 @@ export async function SiteHeader() {
                       className={`${navLink} inline-flex items-center gap-1.5`}
                     >
                       Matches
-                      <CountBadge count={waiting} label="waiting for you" />
-                    </NavLink>
-                    <NavLink
-                      href="/challenges"
-                      className={`${navLink} inline-flex items-center gap-1.5`}
-                    >
-                      Challenges
-                      <CountBadge count={challenged} label="open against you" />
+                      <CountBadge count={waiting + challenged} label="waiting for you" />
                     </NavLink>
                     <NavLink href="/report" className={navLink}>
                       Report a result
@@ -141,7 +134,7 @@ export async function SiteHeader() {
           </div>
         </div>
       </header>
-      {email && onLadder && <MobileTabBar waiting={waiting} challenged={challenged} />}
+      {email && onLadder && <MobileTabBar waiting={waiting + challenged} />}
     </>
   );
 }

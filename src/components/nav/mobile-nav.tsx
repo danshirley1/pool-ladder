@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutList, Menu, Play, Swords, Trophy } from "lucide-react";
+import { LayoutList, Menu, Play, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -77,11 +77,10 @@ export function MobileMenu({ email, onLadder, waiting, challenged, isStaff }: Na
           {email && onLadder && (
             <>
               {item("/play", "Play")}
-              {item("/matches", "Matches", <CountBadge count={waiting} label="waiting for you" />)}
               {item(
-                "/challenges",
-                "Challenges",
-                <CountBadge count={challenged} label="open against you" />,
+                "/matches",
+                "Matches",
+                <CountBadge count={waiting + challenged} label="waiting for you" />,
               )}
               {item("/report", "Report a result")}
             </>
@@ -133,8 +132,8 @@ function TabBadge({ count, label }: { count: number; label: string }) {
   );
 }
 
-/** Fixed bottom tab bar for signed-in ladder players (below md). */
-export function MobileTabBar({ waiting, challenged }: { waiting: number; challenged: number }) {
+/** Fixed bottom tab bar for signed-in ladder players (below md). `waiting`: results plus challenges waiting on me. */
+export function MobileTabBar({ waiting }: { waiting: number }) {
   const pathname = usePathname();
   if (hidesTabBar(pathname)) return null;
   const current = (href: string) => (isActivePath(pathname, href) ? "page" : undefined);
@@ -164,11 +163,6 @@ export function MobileTabBar({ waiting, challenged }: { waiting: number; challen
             <Play aria-hidden className="size-6 fill-current" />
           </span>
           Play
-        </Link>
-        <Link href="/challenges" aria-current={current("/challenges")} className={tab}>
-          <Swords aria-hidden className="size-5" />
-          Challenges
-          <TabBadge count={challenged} label="open against you" />
         </Link>
       </div>
     </nav>

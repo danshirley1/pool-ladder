@@ -96,7 +96,7 @@ export function GameOn({
       <Link href={`/report?opponent=${encodeURIComponent(otherPlayerId)}`} className={bigPrimary}>
         Report the result
       </Link>
-      <Link href="/challenges" className={bigSecondary}>
+      <Link href="/matches" className={bigSecondary}>
         See my challenges
       </Link>
     </div>

@@ -56,7 +56,7 @@ export async function confirmInviteAction(
     return { error: ladderErrorMessage(e) };
   }
   revalidatePath("/");
-  revalidatePath("/challenges");
+  revalidatePath("/matches");
   redirect(`/play/confirm/${encodeURIComponent(t)}`);
 }
 

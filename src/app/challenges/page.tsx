@@ -1,66 +1,17 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FlashNotice } from "@/components/board/flash-notice";
-import { FeltPage, FormError } from "@/components/felt";
-import { createUserClient } from "@/lib/supabase/server";
-import { groupChallenges, type ChallengeInbox } from "@/server/ladder/challenges-view";
-import { getMyChallenges } from "@/server/ladder/queries";
-import { currentUserAndPlayer } from "../join/current";
-import { ChallengeList } from "./challenge-list";
 
-export const metadata: Metadata = { title: "Challenges · Hove Park Tavern Ladder" };
-// Reads the session/DB per request (sometimes inside try/catch): never prerender.
-export const dynamic = "force-dynamic";
-
-const NOTICES: Record<string, string> = {
-  challenge_withdrawn: "Challenge withdrawn.",
-};
-
+/** Challenges now live on /matches. Keep old links, emails and ?next= working (search params kept). */
 export default async function ChallengesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { user, playerId } = await currentUserAndPlayer();
-  if (!user) redirect("/login?next=/challenges");
-  if (!playerId) redirect("/join");
-
-  const { notice: raw } = await searchParams;
-  const key = Array.isArray(raw) ? raw[0] : raw;
-  const notice = key && Object.hasOwn(NOTICES, key) ? NOTICES[key] : null;
-
-  let inbox: ChallengeInbox | null = null;
-  try {
-    inbox = groupChallenges(
-      await getMyChallenges(await createUserClient(), playerId),
-      playerId,
-      new Date(),
-    );
-  } catch (e) {
-    console.error("[challenges] couldn't load challenges", e);
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+      params.append(key, v);
+    }
   }
-
-  return (
-    <FeltPage
-      title="Challenges"
-      intro={
-        <>
-          Challenge players from the{" "}
-          <Link href="/" className="text-brass underline">
-            board
-          </Link>
-          .
-        </>
-      }
-      width="max-w-xl"
-    >
-      {notice && <FlashNotice message={notice} />}
-      {inbox ? (
-        <ChallengeList {...inbox} />
-      ) : (
-        <FormError>Couldn&apos;t load your challenges. Try again in a moment.</FormError>
-      )}
-    </FeltPage>
-  );
+  const query = params.toString();
+  redirect(query ? `/matches?${query}` : "/matches");
 }

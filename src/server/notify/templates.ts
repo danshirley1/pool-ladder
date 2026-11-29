@@ -128,7 +128,7 @@ export function renderNotification(
           `${other} has challenged you on the ladder.`,
           `Arrange a match between you${playBy ? ` and play by ${playBy}` : ` within ${playWindowText(rules.challengeResponseDays)}`}. Either of you reports the result afterwards.`,
         ],
-        cta: { label: "See your challenges", path: "/challenges" },
+        cta: { label: "See your challenges", path: "/matches" },
       };
       break;
     case "challenge_reminder":
@@ -138,7 +138,7 @@ export function renderNotification(
           `${other}'s challenge is still open.`,
           playBy ? `Play by ${playBy}.` : "Play it soon.",
         ],
-        cta: { label: "See your challenges", path: "/challenges" },
+        cta: { label: "See your challenges", path: "/matches" },
       };
       break;
     case "challenge_forfeited":

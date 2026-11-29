@@ -136,59 +136,57 @@ function MatchCard({ m }: { m: MatchView }) {
   );
 }
 
-export function MatchList({
-  waitingForYou,
-  waitingForThem,
-  recent,
-}: {
-  waitingForYou: MatchView[];
-  waitingForThem: MatchView[];
-  recent: MatchView[];
-}) {
+export function WaitingForYouSection({ waitingForYou }: { waitingForYou: MatchView[] }) {
   return (
-    <div className="space-y-8">
-      <Section
-        title="Waiting for you"
-        count={waitingForYou.length}
-        empty={
-          <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
-            <EmptyDescription className="text-cream/80">
-              Nothing waiting. Go and play someone.
-            </EmptyDescription>
-            <EmptyContent>
-              <Button asChild>
-                <Link href="/play">Play</Link>
-              </Button>
-            </EmptyContent>
-          </Empty>
-        }
-      >
-        <ul className="space-y-3">
-          {waitingForYou.map((m) => (
-            <RespondCard key={m.matchId} m={m} />
-          ))}
-        </ul>
-      </Section>
+    <Section
+      title="Waiting for you"
+      count={waitingForYou.length}
+      empty={
+        <Empty className="border border-brass/30 bg-felt-dark/40 p-5">
+          <EmptyDescription className="text-cream/80">
+            Nothing waiting. Go and play someone.
+          </EmptyDescription>
+          <EmptyContent>
+            <Button asChild>
+              <Link href="/play">Play</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
+      }
+    >
+      <ul className="space-y-3">
+        {waitingForYou.map((m) => (
+          <RespondCard key={m.matchId} m={m} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
 
-      <Section
-        title="Waiting for them"
-        empty={<QuietEmpty>No results waiting on your opponents.</QuietEmpty>}
-        count={waitingForThem.length}
-      >
-        <ul className="space-y-2">
-          {waitingForThem.map((m) => (
-            <MatchCard key={m.matchId} m={m} />
-          ))}
-        </ul>
-      </Section>
+export function WaitingForThemSection({ waitingForThem }: { waitingForThem: MatchView[] }) {
+  return (
+    <Section
+      title="Waiting for them"
+      empty={<QuietEmpty>No results waiting on your opponents.</QuietEmpty>}
+      count={waitingForThem.length}
+    >
+      <ul className="space-y-2">
+        {waitingForThem.map((m) => (
+          <MatchCard key={m.matchId} m={m} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
 
-      <Section title="Done" empty={<QuietEmpty>No results yet.</QuietEmpty>} count={recent.length}>
-        <ul className="space-y-2">
-          {recent.map((m) => (
-            <MatchCard key={m.matchId} m={m} />
-          ))}
-        </ul>
-      </Section>
-    </div>
+export function DoneSection({ recent }: { recent: MatchView[] }) {
+  return (
+    <Section title="Done" empty={<QuietEmpty>No results yet.</QuietEmpty>} count={recent.length}>
+      <ul className="space-y-2">
+        {recent.map((m) => (
+          <MatchCard key={m.matchId} m={m} />
+        ))}
+      </ul>
+    </Section>
   );
 }

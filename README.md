@@ -45,7 +45,7 @@ Local services:
 
 Scan a code at the table, pick who you're playing, and they confirm on their phone within 10
 minutes (`PROVISIONAL.playInvite.ttlMs`). Confirming creates an ordinary open challenge, so the
-game shows on `/challenges` and the board and is reported through `/report` as usual. No emails
+game shows on `/matches` and the board and is reported through `/report` as usual. No emails
 are queued for these games (both players are standing there).
 
 - `/play` (optionally `?table=3`): sign in / join if needed, then pick a partner. Partners are
@@ -59,7 +59,7 @@ are queued for these games (both players are standing there).
 No migration: invites are signed tokens (HMAC keyed from `SUPABASE_SECRET_KEY`), so nothing is
 stored until the partner confirms. Cancel/decline is best-effort and in memory (resets on
 restart, not shared between servers); if a cancelled invite still gets confirmed, withdraw the
-challenge from `/challenges`. A `play_invites` table would make it exact (OPEN_QUESTIONS #17).
+challenge from `/matches`. A `play_invites` table would make it exact (OPEN_QUESTIONS #17).
 
 To try it locally, use two browser windows (one private) signed in as two players near each other
 on the ladder: start a game in one, then open the confirm link in the other.
