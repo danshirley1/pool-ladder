@@ -24,14 +24,14 @@ export default async function JoinPage({
   if (!user) {
     return (
       <FeltPage
-        title="Join the ladder"
-        intro="Sign up with your email. We'll send you a link, no password needed. Open it, then add your name to the board."
+        title="Sign up"
+        intro="This is how you join the Hove Park Tavern ladder. We'll email you a link, no password needed. Open it, then add your name to the board."
       >
         <Card className="border border-brass/30 bg-felt-dark/70 px-5 py-6 ring-0">
           <LoginForm next={joinGateHref(next)} mode="signup" />
         </Card>
-        <p className="mt-4 text-center text-sm text-cream/75">
-          Already on the ladder?{" "}
+        <p className="mt-5 text-center text-base text-cream">
+          Already registered?{" "}
           <Link href={loginFromJoinHref(next)} className="text-brass underline underline-offset-4">
             Log in
           </Link>
