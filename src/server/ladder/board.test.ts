@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canChallenge } from "@/lib/ladder/ladder";
 import type { WindowRules } from "@/lib/provisional";
-import { challengeableFor, reportableOpponents, type BoardRow } from "./board";
+import { challengeableFor, displayPositions, reportableOpponents, type BoardRow } from "./board";
 
 const LEGACY: WindowRules = {
   inactiveCountInChallengeWindow: true,
@@ -237,4 +237,22 @@ describe("direct reports (canChallenge) and challenges agree on the window", () 
       }
     });
   }
+});
+
+describe("displayPositions", () => {
+  it("keeps active rows in stored order and numbers them 1..n", () => {
+    const rows = [
+      { id: "jess", position: 3, active: true },
+      { id: "priya", position: 1, active: false },
+      { id: "bob", position: 9, active: true },
+      { id: "mo", position: 2, active: true },
+    ];
+    expect(displayPositions(rows).map(({ row, shown }) => [row.id, shown])).toEqual([
+      ["mo", 1],
+      ["jess", 2],
+      ["bob", 3],
+    ]);
+    // Stored positions are untouched.
+    expect(rows.map((r) => r.position)).toEqual([3, 1, 9, 2]);
+  });
 });

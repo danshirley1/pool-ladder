@@ -1,4 +1,4 @@
-import type { BoardRow } from "./board";
+import { displayPositions, type BoardRow } from "./board";
 import { deadlineText } from "./matches";
 import type { CycleWindow, Standings } from "./prizes";
 import { toResultRow, type ResultRaw } from "./results";
@@ -36,17 +36,14 @@ export const PAGE_SIZE = 32;
 export const CHALLENGE_LIMIT = 6;
 export const RESULT_LIMIT = 5;
 
-/** Active players by position. */
+/** Active players by position, numbered 1..n like the board (displayPositions). */
 export function barLadder(rows: readonly BoardRow[]): BarLadderRow[] {
-  return rows
-    .filter((r) => r.active)
-    .sort((a, b) => a.position - b.position)
-    .map((r) => ({
-      playerId: r.playerId,
-      position: r.position,
-      name: r.displayName,
-      managed: r.managed,
-    }));
+  return displayPositions(rows).map(({ row: r, shown }) => ({
+    playerId: r.playerId,
+    position: shown,
+    name: r.displayName,
+    managed: r.managed,
+  }));
 }
 
 /** One column up to `max` rows; otherwise two balanced columns (left gets the extra). */

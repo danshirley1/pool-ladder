@@ -62,6 +62,24 @@ describe("barLadder", () => {
     ]);
     expect(JSON.stringify(out)).not.toContain("secret");
   });
+
+  it("numbers active players 1..n when stored position 1 is inactive", () => {
+    const row = (id: string, position: number, active = true): BoardRow => ({
+      playerId: id,
+      displayName: id,
+      position,
+      managed: false,
+      active,
+      lastPlayedAt: null,
+      openChallengeWith: [],
+    });
+    const out = barLadder([row("priya", 1, false), row("mo", 2), row("jess", 3), row("bob", 8)]);
+    expect(out.map((r) => [r.playerId, r.position])).toEqual([
+      ["mo", 1],
+      ["jess", 2],
+      ["bob", 3],
+    ]);
+  });
 });
 
 describe("barChallenges", () => {

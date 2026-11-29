@@ -116,3 +116,17 @@ export function reportableOpponents(
     return inWindow.has(i);
   });
 }
+
+/**
+ * Active players in stored-position order, each with the number the ladder shows: 1..n with no
+ * gaps, so inactive players (and other gaps) don't leave holes. Stored positions are unchanged
+ * and still drive challenge windows; this is display only (board and bar TV).
+ */
+export function displayPositions<R extends Pick<BoardRow, "position" | "active">>(
+  rows: readonly R[],
+): { row: R; shown: number }[] {
+  return rows
+    .filter((r) => r.active)
+    .sort((a, b) => a.position - b.position)
+    .map((row, i) => ({ row, shown: i + 1 }));
+}

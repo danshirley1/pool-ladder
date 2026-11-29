@@ -59,6 +59,19 @@ describe("toBoardView", () => {
     expect(view.map((r) => r.playerId)).toEqual(["a", "c", "d"]);
   });
 
+  it("shows 1..n among active players; stored positions with gaps don't leave holes", () => {
+    const res = toBoardResponse(
+      [row("priya", 1, { active: false }), row("mo", 2), row("jess", 3), row("bob", 7)],
+      null,
+      [],
+    );
+    expect(res.rows.map((r) => [r.playerId, r.position])).toEqual([
+      ["mo", 1],
+      ["jess", 2],
+      ["bob", 3],
+    ]);
+  });
+
   it("flags the signed-in player and challengeable rows", () => {
     const view = toBoardView(toBoardResponse(rows, "d", ["a", "c"]), NOW);
     expect(view.find((r) => r.playerId === "d")).toMatchObject({

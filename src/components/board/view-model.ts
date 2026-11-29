@@ -1,6 +1,9 @@
-import type { BoardRow } from "@/server/ladder/board";
+import { displayPositions, type BoardRow } from "@/server/ladder/board";
 
-/** A board row as sent to the browser: active players only, no challenge pairings. */
+/**
+ * A board row as sent to the browser: active players only, no challenge pairings. `position` is
+ * the displayed number (1..n among active players), not the stored position.
+ */
 export type BoardApiRow = {
   playerId: string;
   displayName: string;
@@ -19,8 +22,8 @@ export type BoardResponse = {
 };
 
 /**
- * Server side: trim the read model to what the board shows. Active rows only,
- * `openChallengeWith` replaced by a per-row `challengeOpen` for the viewer.
+ * Server side: trim the read model to what the board shows. Active rows only, numbered 1..n
+ * (displayPositions), `openChallengeWith` replaced by a per-row `challengeOpen` for the viewer.
  */
 export function toBoardResponse(
   rows: readonly BoardRow[],
@@ -33,16 +36,14 @@ export function toBoardResponse(
     r.playerId !== me &&
     (r.openChallengeWith.includes(me) || !!meRow?.openChallengeWith.includes(r.playerId));
   return {
-    rows: rows
-      .filter((r) => r.active)
-      .map((r) => ({
-        playerId: r.playerId,
-        displayName: r.displayName,
-        position: r.position,
-        managed: r.managed,
-        lastPlayedAt: r.lastPlayedAt,
-        challengeOpen: openWithMe(r),
-      })),
+    rows: displayPositions(rows).map(({ row: r, shown }) => ({
+      playerId: r.playerId,
+      displayName: r.displayName,
+      position: shown,
+      managed: r.managed,
+      lastPlayedAt: r.lastPlayedAt,
+      challengeOpen: openWithMe(r),
+    })),
     challengeable: [...challengeable],
     me,
   };
