@@ -27,7 +27,7 @@ export default async function StaffUsersPage() {
     <FeltPage
       title="Users"
       intro="Everyone with an account. Super admins can give or remove staff access here."
-      width="lg"
+      width="xl"
     >
       {!rows ? (
         <FormError>Couldn&apos;t load users. Try again in a moment.</FormError>

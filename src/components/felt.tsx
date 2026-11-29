@@ -8,12 +8,14 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup as UiRadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 /** Page width presets: sm for forms, md for lists, lg for reading pages. */
-export type PageWidth = "sm" | "md" | "lg";
+/** sm for forms, md for lists, lg for reading pages, xl for wide staff tables (matches the staff nav). */
+export type PageWidth = "sm" | "md" | "lg" | "xl";
 
 const WIDTHS: Record<PageWidth, string> = {
   sm: "max-w-sm",
   md: "max-w-xl",
   lg: "max-w-2xl",
+  xl: "max-w-3xl",
 };
 
 /** Centred page column. The felt background comes from <body>. */

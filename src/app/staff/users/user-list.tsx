@@ -65,8 +65,8 @@ const DESCRIPTION: Record<UserRole, (name: string) => string> = {
     `${n} loses access to the staff area. Their account, player and results are not affected.`,
 };
 
-/** One role-change button with its confirm dialog (or a disabled button with the reason). */
-function RoleChange({ r, to, block }: { r: AdminUserRow; to: UserRole; block: string | null }) {
+/** One role-change button with its confirm dialog, or a disabled button when the change is refused. */
+function RoleChange({ r, to, blocked }: { r: AdminUserRow; to: UserRole; blocked: boolean }) {
   const [state, action, pending] = useActionState(setRoleAction, initial);
   const [open, setOpen] = useState(false);
   const name = userLabel(r);
@@ -77,19 +77,16 @@ function RoleChange({ r, to, block }: { r: AdminUserRow; to: UserRole; block: st
 
   const destructive = to === "none" || (r.role === "super_admin" && to === "staff");
   const buttonClass = cn(
-    "h-11 md:h-9",
+    "h-11 w-full justify-center whitespace-nowrap md:h-9",
     destructive &&
       "border-destructive/60 text-destructive hover:bg-destructive/15 hover:text-destructive",
   );
 
-  if (block) {
+  if (blocked) {
     return (
-      <span className="inline-flex flex-col gap-1">
-        <Button size="sm" variant="outline" disabled className={buttonClass}>
-          {ROLE_ACTION[to]}
-        </Button>
-        <span className="max-w-56 text-xs whitespace-normal text-muted-foreground">{block}</span>
-      </span>
+      <Button size="sm" variant="outline" disabled className={buttonClass}>
+        {ROLE_ACTION[to]}
+      </Button>
     );
   }
 
@@ -115,6 +112,10 @@ function RoleChange({ r, to, block }: { r: AdminUserRow; to: UserRole; block: st
   );
 }
 
+/**
+ * The role buttons for one person, stacked. A refused change shows a disabled button, with the
+ * reason once for the row. When every change is refused (your own super-admin role), just the note.
+ */
 function RoleActions({
   r,
   actorUserId,
@@ -124,15 +125,31 @@ function RoleActions({
   actorUserId: string;
   all: AdminUserRow[];
 }) {
+  const options = otherRoles(r.role).map((to) => ({
+    to,
+    block: roleChangeBlock(actorUserId, r.userId, to, all),
+  }));
+  const reasons = [
+    ...new Set(options.flatMap((o) => (o.block ? [ROLE_BLOCK_MESSAGES[o.block]] : []))),
+  ];
+  const allBlocked = options.every((o) => o.block);
+
+  if (allBlocked) {
+    return (
+      <p className="max-w-56 text-xs whitespace-normal text-muted-foreground">
+        {reasons.join(" ")}
+      </p>
+    );
+  }
   return (
-    <span className="flex flex-wrap items-start gap-2">
-      {otherRoles(r.role).map((to) => {
-        const block = roleChangeBlock(actorUserId, r.userId, to, all);
-        return (
-          <RoleChange key={to} r={r} to={to} block={block ? ROLE_BLOCK_MESSAGES[block] : null} />
-        );
-      })}
-    </span>
+    <div className="flex w-full flex-col gap-2 md:w-44">
+      {options.map((o) => (
+        <RoleChange key={o.to} r={r} to={o.to} blocked={!!o.block} />
+      ))}
+      {reasons.length > 0 && (
+        <p className="text-xs whitespace-normal text-muted-foreground">{reasons.join(" ")}</p>
+      )}
+    </div>
   );
 }
 
@@ -214,11 +231,14 @@ export function UserList({ rows, actorUserId }: { rows: AdminUserRow[]; actorUse
               <caption className="sr-only">All accounts and their staff roles</caption>
               <TableHeader>
                 <TableRow className="border-brass/40 hover:bg-transparent">
-                  {["Person", "Role", "Ladder", "Last sign-in", "Change role"].map((h) => (
+                  {["Person", "Role", "Ladder", "Change role"].map((h) => (
                     <TableHead
                       key={h}
                       scope="col"
-                      className="text-xs font-semibold tracking-wide text-brass uppercase"
+                      className={cn(
+                        "text-xs font-semibold tracking-wide text-brass uppercase",
+                        h === "Change role" && "w-48 min-w-48",
+                      )}
                     >
                       {h}
                     </TableHead>
@@ -237,10 +257,13 @@ export function UserList({ rows, actorUserId }: { rows: AdminUserRow[]; actorUse
                     >
                       <span className="block">{userLabel(r)}</span>
                       {r.player && r.email && (
-                        <span className="block text-xs font-normal text-muted-foreground">
+                        <span className="block text-xs font-normal break-all text-muted-foreground">
                           {r.email}
                         </span>
                       )}
+                      <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                        {signInText(r.lastSignInAt)}
+                      </span>
                     </TableHead>
                     <TableCell className="py-3">
                       <span className="flex flex-wrap gap-1">
@@ -258,12 +281,7 @@ export function UserList({ rows, actorUserId }: { rows: AdminUserRow[]; actorUse
                     <TableCell className="py-3">
                       <PlayerInfo r={r} />
                     </TableCell>
-                    <TableCell className="py-3 text-muted-foreground">
-                      {r.lastSignInAt
-                        ? signInText(r.lastSignInAt).replace("Last signed in ", "")
-                        : "Never"}
-                    </TableCell>
-                    <TableCell className="py-3 whitespace-normal">
+                    <TableCell className="w-48 min-w-48 py-3 whitespace-normal">
                       <RoleActions r={r} actorUserId={actorUserId} all={rows} />
                     </TableCell>
                   </TableRow>
