@@ -1,3 +1,4 @@
+import { requireSignedIn } from "@/app/join/signed-in";
 import { Board } from "@/components/board/board";
 import { FlashNotice } from "@/components/board/flash-notice";
 import { loadBoard } from "@/components/board/load-board";
@@ -19,6 +20,9 @@ export default async function BoardPage({
   searchParams: Promise<{ notice?: string | string[] }>;
 }) {
   const { notice: rawNotice } = await searchParams;
+  await requireSignedIn(
+    typeof rawNotice === "string" ? `/board?notice=${encodeURIComponent(rawNotice)}` : "/board",
+  );
   const noticeKey = Array.isArray(rawNotice) ? rawNotice[0] : rawNotice;
   const notice = noticeKey && Object.hasOwn(NOTICES, noticeKey) ? NOTICES[noticeKey] : null;
 

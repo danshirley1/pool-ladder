@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireSignedIn } from "@/app/join/signed-in";
 import { Flame, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import { FeltPage, FormError } from "@/components/felt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -130,6 +131,7 @@ function Category({
 }
 
 export default async function PrizesPage() {
+  await requireSignedIn("/prizes");
   const today = londonDate(new Date());
   let window: CycleWindow | null = null;
   let standings: Standings | null = null;

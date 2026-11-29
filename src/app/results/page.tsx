@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FeltPage, FormError } from "@/components/felt";
+import { requireSignedIn } from "@/app/join/signed-in";
 import { ResultList } from "./result-list";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
@@ -28,6 +29,7 @@ export default async function ResultsPage({
   searchParams: Promise<{ status?: string | string[]; before?: string | string[] }>;
 }) {
   const params = await searchParams;
+  await requireSignedIn(resultsHref(parseResultFilter(params.status), parseCursor(params.before)));
   const filter = parseResultFilter(params.status);
   const before = parseCursor(params.before);
 

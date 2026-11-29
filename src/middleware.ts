@@ -1,13 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { staffLoginHref } from "@/server/ladder/staff-login";
-
-const isStaffPath = (path: string) => path === "/staff" || path.startsWith("/staff/");
+import { loggedOutGate } from "@/server/ladder/public-paths";
 
 /**
- * Refreshes the Supabase auth session cookie on each request, and keeps
- * logged-out visitors out of /staff/** (deny by default; each staff page still
- * checks staff membership itself).
+ * Refreshes the Supabase auth session cookie on each request, and keeps logged-out visitors to
+ * the public allowlist (welcome, how it works, login/join, terms, privacy, the pub TV). Anything
+ * else goes to the sign-up gate (/join?next=…), or staff login for /staff; private API routes get
+ * 401. Deny by default, so a new page is private. Pages still check the session and staff
+ * membership themselves.
  */
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,12 +30,19 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname, search } = request.nextUrl;
-  if (!user && isStaffPath(pathname)) {
-    const redirect = NextResponse.redirect(new URL(staffLoginHref(pathname + search), request.url));
-    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
-    return redirect;
-  }
-  return response;
+  if (user) return response;
+
+  const gate = loggedOutGate(pathname, search);
+  if (gate.kind === "allow") return response;
+  const blocked =
+    gate.kind === "redirect"
+      ? NextResponse.redirect(new URL(gate.to, request.url))
+      : NextResponse.json(
+          { error: "Log in to see this." },
+          { status: 401, headers: { "Cache-Control": "no-store" } },
+        );
+  response.cookies.getAll().forEach((c) => blocked.cookies.set(c));
+  return blocked;
 }
 
 export const config = {

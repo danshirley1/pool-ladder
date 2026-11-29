@@ -73,7 +73,8 @@ export function MobileMenu({ email, onLadder, waiting, challenged, isStaff }: Na
           </SheetDescription>
         </SheetHeader>
         <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto px-4">
-          {item("/board", "Board")}
+          {/* Logged out: no names anywhere, so no Board, Results or Prizes. */}
+          {email && item("/board", "Board")}
           {email && onLadder && (
             <>
               {item("/play", "Play")}
@@ -85,8 +86,8 @@ export function MobileMenu({ email, onLadder, waiting, challenged, isStaff }: Na
               {item("/report", "Report a result")}
             </>
           )}
-          {item("/results", "Results")}
-          {item("/prizes", "Prizes")}
+          {email && item("/results", "Results")}
+          {email && item("/prizes", "Prizes")}
           {item("/how-it-works", "How it works")}
           {email && isStaff && item("/staff", "Staff")}
         </nav>

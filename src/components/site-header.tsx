@@ -74,12 +74,17 @@ export async function SiteHeader() {
               <span className="min-[380px]:hidden">HPT Ladder</span>
             </Link>
             <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-              <NavLink href="/results" className={navLink}>
-                Results
-              </NavLink>
-              <NavLink href="/prizes" className={navLink}>
-                Prizes
-              </NavLink>
+              {/* Logged out: no names anywhere, so no Results or Prizes. */}
+              {email && (
+                <>
+                  <NavLink href="/results" className={navLink}>
+                    Results
+                  </NavLink>
+                  <NavLink href="/prizes" className={navLink}>
+                    Prizes
+                  </NavLink>
+                </>
+              )}
               <NavLink href="/how-it-works" className={navLink}>
                 How it works
               </NavLink>
