@@ -150,6 +150,62 @@
   }
 }
 
+/*
+ * Desktop pool-table rail (src/components/table-rail.tsx). When the rail is on the page (md+ and
+ * not a full-screen view), inset the page and the sticky header by its width so content sits on
+ * the felt inside the cushions. Colours derive from the brass/felt tokens.
+ */
+:root {
+  --rail: 14px;
+  --pocket: 36px;
+  /* Offset of a pocket's box from the viewport edge: centred near the rail's inner edge. */
+  --pocket-edge: calc(var(--rail) * 0.6 - var(--pocket) / 2);
+}
+@media (width >= 48rem) {
+  body:has([data-table-rail]) {
+    padding: var(--rail);
+  }
+  body:has([data-table-rail]) header.sticky {
+    top: var(--rail);
+  }
+}
+.table-rail__cushion {
+  background: linear-gradient(
+    var(--rail-dir, 180deg),
+    color-mix(in oklab, var(--color-brass) 55%, black) 0%,
+    color-mix(in oklab, var(--color-brass-dark) 60%, black) 55%,
+    color-mix(in oklab, var(--color-brass-dark) 35%, black) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--color-brass) 35%, transparent),
+    0 0 6px rgb(0 0 0 / 45%);
+}
+.table-rail__cushion:nth-child(2) {
+  --rail-dir: 0deg;
+}
+.table-rail__cushion:nth-child(3) {
+  --rail-dir: 90deg;
+}
+.table-rail__cushion:nth-child(4) {
+  --rail-dir: 270deg;
+}
+/* Pockets: dark rounded openings cut into the rail, reaching slightly onto the felt. */
+.table-rail__pocket {
+  width: var(--pocket);
+  height: var(--pocket);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    black 0%,
+    black 45%,
+    color-mix(in oklab, var(--color-felt-dark) 60%, black) 70%,
+    var(--color-felt-dark) 100%
+  );
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--color-brass-dark) 70%, black),
+    inset 0 2px 6px rgb(0 0 0 / 80%);
+}
+
 /* Keep content clear of the mobile bottom tab bar when it is showing. */
 @media (width < 48rem) {
   body:has([data-tab-bar]) #main {

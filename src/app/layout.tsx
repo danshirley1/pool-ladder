@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
+import { TableRail } from "@/components/table-rail";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -43,6 +44,7 @@ export default function RootLayout({
         >
           Skip to content
         </a>
+        <TableRail />
         <Providers>
           <SiteHeader />
           <main id="main" tabIndex={-1} className="outline-none">
