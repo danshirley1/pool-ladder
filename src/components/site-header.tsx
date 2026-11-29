@@ -1,3 +1,4 @@
+import { House } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { currentUserAndPlayer } from "@/app/join/current";
@@ -79,6 +80,11 @@ export async function SiteHeader() {
               </span>
             </Link>
             <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+              {/* Home (the welcome page) first in every state; current only on exactly "/". */}
+              <NavLink href="/" exact className={`${navLink} inline-flex items-center gap-1.5`}>
+                <House aria-hidden className="size-4" />
+                Home
+              </NavLink>
               {/* Logged out: no names anywhere, so no Results or Prizes. */}
               {email && (
                 <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutList, Menu, Play, Trophy } from "lucide-react";
+import { House, LayoutList, Menu, Play, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -74,6 +74,17 @@ export function MobileMenu({ email, onLadder, waiting, challenged, isStaff }: Na
           </SheetDescription>
         </SheetHeader>
         <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto px-4">
+          <Link
+            href="/"
+            onClick={close}
+            aria-current={isActivePath(pathname, "/", true) ? "page" : undefined}
+            className={sheetLink}
+          >
+            <span className="inline-flex items-center gap-2">
+              <House aria-hidden className="size-5" />
+              Home
+            </span>
+          </Link>
           {/* Logged out: no names anywhere, so no Board, Results or Prizes. */}
           {email && item("/board", "Board")}
           {email && onLadder && (
