@@ -3,6 +3,7 @@
 import { Mail } from "lucide-react";
 import { useActionState } from "react";
 import { Field, FormError, FormStatus, SubmitButton } from "@/components/felt";
+import { LegalLinks } from "@/components/legal-links";
 import { sendMagicLink, type LoginState } from "./actions";
 
 const initial: LoginState = { status: "idle" };
@@ -20,6 +21,7 @@ export function LoginForm({ next, linkFailed }: { next: string | null; linkFaile
           We sent a login link to <strong className="break-all">{state.email}</strong>. Open it on
           this device to log in.
         </FormStatus>
+        <LegalLinks className="justify-center pt-2" />
       </div>
     );
   }
@@ -39,6 +41,7 @@ export function LoginForm({ next, linkFailed }: { next: string | null; linkFaile
       <SubmitButton pending={pending} pendingText="Sending…">
         Send me a login link
       </SubmitButton>
+      <LegalLinks className="justify-center pt-1" />
     </form>
   );
 }

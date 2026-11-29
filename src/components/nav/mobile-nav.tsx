@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { logout } from "@/app/auth/logout/actions";
+import { LegalLinks } from "@/components/legal-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -114,6 +115,9 @@ export function MobileMenu({ email, onLadder, waiting, challenged, isStaff }: Na
               </Button>
             </form>
           )}
+          <div onClick={close}>
+            <LegalLinks pathname={pathname} className="pt-2" />
+          </div>
         </div>
       </SheetContent>
     </Sheet>

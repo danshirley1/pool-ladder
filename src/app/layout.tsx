@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TableRail } from "@/components/table-rail";
 import { Toaster } from "@/components/ui/sonner";
@@ -50,6 +51,7 @@ export default function RootLayout({
           <main id="main" tabIndex={-1} className="outline-none">
             {children}
           </main>
+          <SiteFooter />
           <Toaster
             toastOptions={{
               classNames: {
